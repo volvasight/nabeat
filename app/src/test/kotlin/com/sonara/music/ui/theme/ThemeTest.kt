@@ -20,21 +20,21 @@ class ThemeTest {
     @Test
     fun defaultThemeColorIsLinearIndigo() {
         assertEquals(Color(0xFF5E6AD2), DefaultThemeColor)
-        assertEquals(DefaultThemeColor, RegaColor.PrimaryAccent)
+        assertEquals(DefaultThemeColor, RegaDarkColors.primaryAccent)
     }
 
     @Test
     fun regaColorMonochromeDarkPaletteValues() {
-        assertEquals(Color(0xFF08090A), RegaColor.Background)
-        assertEquals(Color(0xFF101113), RegaColor.Surface)
-        assertEquals(Color(0xFF17181B), RegaColor.SurfaceVariant)
-        assertEquals(Color(0xFF17181B), RegaColor.SurfaceElevated)
-        assertEquals(Color(0xFF101113), RegaColor.GlassBase)
-        assertEquals(Color(0xFFF7F8F8), RegaColor.TextPrimary)
-        assertEquals(Color(0xFF8A8F98), RegaColor.TextSecondary)
-        assertEquals(Color(0xFF62666D), RegaColor.TextMuted)
-        assertEquals(Color(0x24FFFFFF), RegaColor.BorderMuted)
-        assertEquals(Color(0x24FFFFFF), RegaColor.Border)
+        assertEquals(Color(0xFF08090A), RegaDarkColors.background)
+        assertEquals(Color(0xFF101113), RegaDarkColors.surface)
+        assertEquals(Color(0xFF17181B), RegaDarkColors.surfaceVariant)
+        assertEquals(Color(0xFF17181B), RegaDarkColors.surfaceElevated)
+        assertEquals(Color(0xFF101113), RegaDarkColors.glassBase)
+        assertEquals(Color(0xFFF7F8F8), RegaDarkColors.textPrimary)
+        assertEquals(Color(0xFF8A8F98), RegaDarkColors.textSecondary)
+        assertEquals(Color(0xFF62666D), RegaDarkColors.textMuted)
+        assertEquals(Color(0x24FFFFFF), RegaDarkColors.borderMuted)
+        assertEquals(Color(0x24FFFFFF), RegaDarkColors.border)
     }
 
     @Test
@@ -62,13 +62,13 @@ class ThemeTest {
 
     @Test
     fun cinematicDarkColorSchemeIntegration() {
-        assertEquals(RegaColor.PrimaryAccent, CinematicDarkColorScheme.primary)
-        assertEquals(RegaColor.OnAccent, CinematicDarkColorScheme.onPrimary)
-        assertEquals(RegaColor.Background, CinematicDarkColorScheme.background)
-        assertEquals(RegaColor.Surface, CinematicDarkColorScheme.surface)
-        assertEquals(RegaColor.TextPrimary, CinematicDarkColorScheme.onSurface)
-        assertEquals(RegaColor.SurfaceVariant, CinematicDarkColorScheme.surfaceVariant)
-        assertEquals(RegaColor.TextSecondary, CinematicDarkColorScheme.onSurfaceVariant)
+        assertEquals(RegaDarkColors.primaryAccent, CinematicDarkColorScheme.primary)
+        assertEquals(RegaDarkColors.onAccent, CinematicDarkColorScheme.onPrimary)
+        assertEquals(RegaDarkColors.background, CinematicDarkColorScheme.background)
+        assertEquals(RegaDarkColors.surface, CinematicDarkColorScheme.surface)
+        assertEquals(RegaDarkColors.textPrimary, CinematicDarkColorScheme.onSurface)
+        assertEquals(RegaDarkColors.surfaceVariant, CinematicDarkColorScheme.surfaceVariant)
+        assertEquals(RegaDarkColors.textSecondary, CinematicDarkColorScheme.onSurfaceVariant)
     }
 
     @Test
@@ -84,16 +84,16 @@ class ThemeTest {
 
     @Test
     fun colorContrastMeetsWcagStandards() {
-        val primaryTextContrast = calculateContrastRatio(RegaColor.TextPrimary, RegaColor.Background)
+        val primaryTextContrast = calculateContrastRatio(RegaDarkColors.textPrimary, RegaDarkColors.background)
         assertTrue(primaryTextContrast >= 7.0f)
 
-        val secondaryTextContrast = calculateContrastRatio(RegaColor.TextSecondary, RegaColor.Background)
+        val secondaryTextContrast = calculateContrastRatio(RegaDarkColors.textSecondary, RegaDarkColors.background)
         assertTrue(secondaryTextContrast >= 4.5f)
 
-        val accentContrast = calculateContrastRatio(RegaColor.PrimaryAccent, RegaColor.Background)
+        val accentContrast = calculateContrastRatio(RegaDarkColors.primaryAccent, RegaDarkColors.background)
         assertTrue(accentContrast >= 3.0f)
 
-        val onAccentContrast = calculateContrastRatio(RegaColor.OnAccent, RegaColor.PrimaryAccent)
+        val onAccentContrast = calculateContrastRatio(RegaDarkColors.onAccent, RegaDarkColors.primaryAccent)
         assertTrue(onAccentContrast >= 4.5f)
     }
 
