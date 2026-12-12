@@ -46,6 +46,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ripple
@@ -69,6 +70,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.sonara.music.R
+import com.sonara.music.constants.ClayThemeKey
 import com.sonara.music.constants.DarkModeKey
 import com.sonara.music.constants.DynamicThemeKey
 import com.sonara.music.constants.PureBlackKey
@@ -99,7 +101,13 @@ val PaletteColors = listOf(
 fun ThemeScreen(
     navController: NavController,
 ) {
-    val (darkMode, onDarkModeChange) = rememberEnumPreference(DarkModeKey, DarkMode.AUTO)
+    val (darkMode, onDarkModeChangeRaw) = rememberEnumPreference(DarkModeKey, DarkMode.AUTO)
+    val (_, onClayThemeChange) = rememberPreference(ClayThemeKey, defaultValue = true)
+    // Picking a light/dark mode turns the NABEAT Clay palette off so the choice is visible.
+    val onDarkModeChange: (DarkMode) -> Unit = { mode ->
+        onClayThemeChange(false)
+        onDarkModeChangeRaw(mode)
+    }
     val (pureBlack, onPureBlackChangeRaw) = rememberPreference(PureBlackKey, defaultValue = false)
     val (_, onPureBlackMiniPlayerChange) = rememberPreference(
         PureBlackMiniPlayerKey,
@@ -293,6 +301,7 @@ fun ThemeControls(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
+            ClayThemeRow()
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = stringResource(R.string.theme_mode),
@@ -852,5 +861,30 @@ fun ThemeMockupPortrait(
                 }
             }
         }
+    }
+}
+
+
+/** NABEAT: toggle for the pastel Clay palette (on by default for new installs). */
+@Composable
+private fun ClayThemeRow() {
+    val (clayTheme, onClayThemeChange) = rememberPreference(ClayThemeKey, defaultValue = true)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.nabeat_clay_theme),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.nabeat_clay_theme_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = clayTheme, onCheckedChange = onClayThemeChange)
     }
 }

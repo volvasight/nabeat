@@ -250,7 +250,7 @@
     <string name="release_notes">Release notes</string>
     <string name="changelog">Changelog</string>
     <string name="changelog_empty">No changelogs available</string>
-    <string name="github_releases_url">https://github.com/arkrega/sonara/releases</string>
+    <string name="github_releases_url">https://github.com/volvasight/nabeat/releases</string>
     <string name="list_bullet">•</string>
     <string name="view_on_github">View on GitHub</string>
     <string name="current_version">Current version</string>
@@ -375,7 +375,7 @@
     <string name="check_for_updates">Automatically check for updates</string>
     <string name="update_notifications">Enable update notifications</string>
     <string name="update_available_title">New update available</string>
-    <string name="update_available_message">SONARA %s is ready to download.</string>
+    <string name="update_available_message">NABEAT %s is ready to download.</string>
     <string name="update_action">Update</string>
     <string name="new_update_badge">New Update</string>
     <string name="update_now">Update now</string>
@@ -386,21 +386,21 @@
     <string name="update_channel_desc">Notifications about new app versions</string>
     <string name="install_permission_required">Installation permission is required to update the app. Please allow installing unknown apps in settings.</string>
     <string name="grant_install_permission">Grant install permission</string>
-    <string name="update_progress_title">Installing SONARA %s</string>
+    <string name="update_progress_title">Installing NABEAT %s</string>
     <string name="update_downloading_starting">Starting the download…</string>
     <string name="update_downloading_progress">Downloading… %1$d%%</string>
     <string name="update_verifying_download">Checking the downloaded file…</string>
     <string name="update_opening_installer">Opening the installer…</string>
-    <string name="update_install_hint">Keep SONARA open until Android asks you to install.</string>
+    <string name="update_install_hint">Keep NABEAT open until Android asks you to install.</string>
     <string name="update_permission_title">Allow installing apps</string>
-    <string name="update_permission_message">Android asks for permission first, because the update is installed from outside the Play Store.\n\nTurn on “Allow from this source” for SONARA, then come back here — the download continues by itself.</string>
+    <string name="update_permission_message">Android asks for permission first, because the update is installed from outside the Play Store.\n\nTurn on “Allow from this source” for NABEAT, then come back here — the download continues by itself.</string>
     <string name="update_permission_open_settings">Open settings</string>
     <string name="update_permission_later">Not now</string>
     <string name="update_hide_progress">Hide</string>
     <string name="offline_notice_message">No internet connection. Connect first to stream — songs you already downloaded still play.</string>
     <string name="offline_badge">Offline</string>
     <string name="install_update">Install update</string>
-    <string name="kmp_upgrade_title">SONARA %s is available</string>
+    <string name="kmp_upgrade_title">NABEAT %s is available</string>
     <string name="kmp_upgrade_warning"></string>
     <string name="kmp_upgrade_action">Update</string>
     <string name="kmp_upgrade_later">Later</string>
@@ -434,7 +434,7 @@
     <string name="enable_scrobbling">Enable scrobbling</string>
     <string name="lastfm_now_playing">Send Now Playing status</string>
     <string name="last_fm_send_likes">Sync Loved and Unloved</string>
-    <string name="last_fm_send_likes_description">Love or unlove songs in Last.fm when you like or unlike them in Sonara</string>
+    <string name="last_fm_send_likes_description">Love or unlove songs in Last.fm when you like or unlike them in NABEAT</string>
     <string name="logging_in">Logging in…</string>
 
     <string name="scrobbling_configuration">Scrobbling configuration</string>
@@ -489,10 +489,10 @@
     <string name="wrapped_total_artists_subtitle">unique artists!</string>
     <string name="wrapped_total_songs_title">You\'ve listened to</string>
     <string name="wrapped_total_songs_subtitle">unique songs!</string>
-    <string name="wrapped_intro_title">SONARA</string>
+    <string name="wrapped_intro_title">NABEAT</string>
     <string name="wrapped_intro_subtitle">it\'s time to see what you\'ve been listening to all this year…</string>
     <string name="wrapped_intro_button">let\'s go!</string>
-    <string name="wrapped_logo_content_description">Sonara Logo</string>
+    <string name="wrapped_logo_content_description">NABEAT Logo</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">YOUR WRAPPED IS READY!</string>
     <string name="wrapped_ready_subtitle">Time to see what you loved all this year…</string>
@@ -565,14 +565,14 @@
     <!-- Widget strings -->
     <string name="album_art">Album art</string>
     <string name="no_song_playing">No song playing</string>
-    <string name="tap_to_open">Tap to open Sonara</string>
+    <string name="tap_to_open">Tap to open NABEAT</string>
     <string name="previous">Previous</string>
     <string name="play_pause">Play/Pause</string>
     <string name="player_pause">Pause</string>
     <string name="next">Next</string>
     <string name="like">Like</string>
     <string name="not_playing">No song playing</string>
-    <string name="tap_to_play">Tap to open Sonara</string>
+    <string name="tap_to_play">Tap to open NABEAT</string>
     <string name="widget_description">Music player widget with playback controls</string>
     <string name="turntable_widget_description">Circular music widget with play and like controls</string>
     <string name="widget_music_player">Music Player</string>
@@ -735,7 +735,7 @@
     <string name="crash_description">An unexpected error occurred. Please share the crash report to help us fix the issue</string>
     <string name="crash_share_logs">Share logs</string>
     <string name="crash_share_title">Share crash report</string>
-    <string name="crash_report_subject">Sonara crash report</string>
+    <string name="crash_report_subject">NABEAT crash report</string>
     <string name="crash_close">Close</string>
     <string name="crash_no_log">No crash log available</string>
 
@@ -789,7 +789,7 @@
     <string name="clear_recognition_history_confirm">Are you sure you want to clear all recognition history?</string>
     <string name="delete_from_history">Delete from history</string>
     <string name="re_listen">Re-listen</string>
-    <string name="play_on_app">Play on Sonara</string>
+    <string name="play_on_app">Play on NABEAT</string>
     <string name="qs_tile_music_recognizer">Recognize music</string>
     <string name="recognition_notification_channel_name">Music recognition</string>
     <string name="recognition_notification_channel_desc">Shows a notification while identifying a song from quick settings</string>
@@ -797,7 +797,7 @@
     <string name="recognition_notification_processing">Identifying…</string>
     <string name="recognition_notification_no_match">No match found</string>
     <string name="recognition_notification_failed">Recognition failed</string>
-    <string name="listen_on_sonara">Listen on Sonara</string>
+    <string name="listen_on_sonara">Listen on NABEAT</string>
 
     <!-- CSV Import Strings -->
     <string name="map_csv_columns">Map CSV columns</string>
@@ -813,7 +813,7 @@
     <string name="column_label">Column %d</string>
 
     <string name="discord_connect_description">Sign in with Discord to share what you\'re listening to</string>
-    <string name="discord_information_warning">Sonara uses Discord\'s public OAuth2 and Gateway APIs to share what you\'re listening to. Authorization happens through a local browser session that closes itself after capturing the code — nothing is sent to third-party servers. Your token is stored on this device in encrypted preferences and is never shared. Sonara connects directly to wss://gateway.discord.gg to publish your activity, and only requests the minimum scope required (sdk.social_layer_presence).</string>
+    <string name="discord_information_warning">NABEAT uses Discord\'s public OAuth2 and Gateway APIs to share what you\'re listening to. Authorization happens through a local browser session that closes itself after capturing the code — nothing is sent to third-party servers. Your token is stored on this device in encrypted preferences and is never shared. NABEAT connects directly to wss://gateway.discord.gg to publish your activity, and only requests the minimum scope required (sdk.social_layer_presence).</string>
     <string name="discord_status_connected">Connected</string>
     <string name="discord_status_authorizing">Authorizing…</string>
     <string name="discord_status_authorized">Authorized</string>
@@ -886,7 +886,7 @@
     <string name="support_qris_desc">Scan this QRIS code with any bank or e-wallet app to send a one-time tip. No subscription, nothing recurring.</string>
     <string name="support_qris_hint">QRIS · works with GoPay, OVO, DANA, ShopeePay, BCA, Mandiri and more</string>
     <string name="community_and_info">Community &amp; Info</string>
-    <string name="sonara">SONARA</string>
+    <string name="sonara">NABEAT</string>
     <string name="wanna_play_favorite_song">Want to play their favorite song?</string>
     <string name="yeah">Yeah!</string>
     <string name="stands_with_palestine">This project stands with Palestine 🇵🇸</string>
@@ -1030,7 +1030,7 @@
     <string name="reset_to_flat">Reset to Flat</string>
     <string name="preamp">Preamp</string>
     <string name="master_equalizer">Equalizer master switch</string>
-    <string name="reverb_title">Sonara Reverb Engine</string>
+    <string name="reverb_title">NABEAT Reverb Engine</string>
     <string name="reverb_desc">Studio-grade software DSP reverberation</string>
     <string name="reverb_unsupported">Reverb audio effect is not supported on this device</string>
     <string name="reverb_control_unavailable">Reverb control unavailable</string>
@@ -1060,7 +1060,7 @@
     <string name="settings_section_downloads">Downloads</string>
     <string name="settings_section_notifications">Notifications</string>
     <string name="settings_section_updates">Updates</string>
-    <string name="settings_section_about">About SONARA</string>
+    <string name="settings_section_about">About NABEAT</string>
     <string name="brand_tagline">YOUR SOUND. YOUR WORLD.</string>
     <string name="notifications_settings_desc">Lock screen controls and playback notification behaviors</string>
     <string name="library_settings_desc">Library organization, languages, content filters, and metadata</string>
@@ -1086,7 +1086,7 @@
     <string name="sonara_greeting_afternoon">Good afternoon</string>
     <string name="sonara_greeting_evening">Good evening</string>
     <string name="sonara_greeting_night">Good night</string>
-    <string name="sonara_welcome_headline">Welcome to SONARA</string>
+    <string name="sonara_welcome_headline">Welcome to NABEAT</string>
     <string name="sonara_welcome_description">Your music. Your experience. Your choice.</string>
     <string name="sonara_welcome_google">Continue with Google</string>
     <string name="sonara_welcome_google_subtitle">Connect your YouTube Music account</string>
@@ -1133,4 +1133,7 @@
     <string name="clear_video_cache_dialog">Are you sure you want to clear all cached videos?</string>
     <string name="enable_liquid_glass">Liquid Glass</string>
     <string name="enable_liquid_glass_desc">Real-time glass refraction, blur, and specular highlights across bars, mini-player, and controls</string>
+    <string name="credits_fork_of_sonara">NABEAT is a fork of SONARA by Arkrega (GPL-3.0)</string>
+    <string name="nabeat_clay_theme">Clay theme</string>
+    <string name="nabeat_clay_theme_desc">Soft pastel clay look. Turn off to use light or dark mode.</string>
 </resources>

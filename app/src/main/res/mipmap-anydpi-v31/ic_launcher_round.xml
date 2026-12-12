@@ -1,5 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NABEAT launcher icon: N mark on black (from Kyra's NABEAT logo). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_background_v31" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground_v31" />
-    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_nabeat_fg" />
+    <monochrome android:drawable="@mipmap/ic_launcher_nabeat_mono" />
 </adaptive-icon>

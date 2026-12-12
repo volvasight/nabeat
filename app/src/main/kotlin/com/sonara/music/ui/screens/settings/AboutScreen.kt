@@ -118,8 +118,9 @@ private val leadDeveloper = Contributor(
 )
 
 private val communityLinks = listOf(
-    CommunityLink(R.string.credits_view_repo, R.drawable.github, "https://github.com/arkrega/sonara"),
-    CommunityLink(R.string.credits_license_name, R.drawable.info, "https://github.com/arkrega/sonara/blob/main/LICENSE")
+    CommunityLink(R.string.credits_view_repo, R.drawable.github, "https://github.com/volvasight/nabeat"),
+    CommunityLink(R.string.credits_fork_of_sonara, R.drawable.github, "https://github.com/Arkrega/Sonara"),
+    CommunityLink(R.string.credits_license_name, R.drawable.info, "https://github.com/volvasight/nabeat/blob/main/LICENSE")
 )
 
 private fun handleEasterEggClick(

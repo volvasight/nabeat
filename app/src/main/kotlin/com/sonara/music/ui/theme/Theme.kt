@@ -193,6 +193,74 @@ val CinematicLightColorScheme: ColorScheme = lightColorScheme(
     onError = Color.White,
 )
 
+/**
+ * NABEAT "Clay" palette: claymorphism + neumorphism, soft pastel lilac/peach/mint.
+ * Deliberately has no white or near-white surfaces.
+ */
+val ClayColors = RegaColors(
+    background = Color(0xFFE6DDF3),
+    surface = Color(0xFFEBE3F4),
+    surfaceVariant = Color(0xFFE0D5EE),
+    surfaceElevated = Color(0xFFE8DFF2),
+    surfaceContainer = Color(0xFFE8DFF2),
+    surfaceContainerHigh = Color(0xFFE0D5EE),
+    surfaceContainerHighest = Color(0xFFD5C8E6),
+    primaryAccent = Color(0xFF6345C2),
+    onAccent = Color(0xFFF1EAFB),
+    textPrimary = Color(0xFF2B2340),
+    textSecondary = Color(0xFF4A4062),
+    textMuted = Color(0xFF564C6F),
+    borderMuted = Color(0x292B2340),
+    borderSubtle = Color(0x1A2B2340),
+    border = Color(0x292B2340),
+    ripple = Color(0x1F6345C2),
+    glassBase = Color(0xFFEBE3F4),
+    glassTint = Color(0xFFE8DFF2),
+    glassBorder = Color(0x332B2340),
+    glassHighlight = Color(0x14F7BCA6),
+    glassModal = Color(0xFFE8DFF2),
+    isDark = false,
+)
+
+val ClayPeach = Color(0xFFF7BCA6)
+val ClayMint = Color(0xFFCFEADD)
+
+val ClayColorScheme: ColorScheme = lightColorScheme(
+    primary = ClayColors.primaryAccent,
+    onPrimary = ClayColors.onAccent,
+    primaryContainer = Color(0xFFD5C8E6),
+    onPrimaryContainer = ClayColors.textPrimary,
+    secondary = ClayColors.textSecondary,
+    onSecondary = ClayColors.background,
+    secondaryContainer = ClayPeach,
+    onSecondaryContainer = ClayColors.textPrimary,
+    tertiary = Color(0xFFC0475F),
+    onTertiary = ClayColors.onAccent,
+    tertiaryContainer = ClayMint,
+    onTertiaryContainer = ClayColors.textPrimary,
+    background = ClayColors.background,
+    onBackground = ClayColors.textPrimary,
+    surface = ClayColors.surface,
+    onSurface = ClayColors.textPrimary,
+    surfaceVariant = ClayColors.surfaceVariant,
+    onSurfaceVariant = ClayColors.textSecondary,
+    surfaceContainer = ClayColors.surfaceContainer,
+    surfaceContainerHigh = ClayColors.surfaceContainerHigh,
+    surfaceContainerHighest = ClayColors.surfaceContainerHighest,
+    surfaceContainerLow = ClayColors.surface,
+    surfaceContainerLowest = ClayColors.background,
+    outline = Color(0xFF8A7FA3),
+    outlineVariant = Color(0xFFCFC3E2),
+    surfaceTint = Color.Transparent,
+    inverseSurface = ClayColors.textPrimary,
+    inverseOnSurface = ClayColors.surface,
+    inversePrimary = Color(0xFFC9B8F5),
+    error = Color(0xFFA8304C),
+    onError = ClayColors.onAccent,
+    errorContainer = Color(0xFFF2D0D8),
+    onErrorContainer = Color(0xFF5A1023),
+)
+
 val DefaultThemeColor = Color(0xFF5E6AD2)
 val LegacyAmberThemeColor = Color(0xFFE5A93C)
 val SystemDynamicThemeColor = Color.Transparent
@@ -202,12 +270,17 @@ fun SonaraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
+    clay: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val baseColorScheme = if (darkTheme) CinematicDarkColorScheme else CinematicLightColorScheme
+    val baseColorScheme = when {
+        clay -> ClayColorScheme
+        darkTheme -> CinematicDarkColorScheme
+        else -> CinematicLightColorScheme
+    }
 
-    val colorScheme = remember(baseColorScheme, pureBlack, darkTheme) {
-        if (darkTheme && pureBlack) {
+    val colorScheme = remember(baseColorScheme, pureBlack, darkTheme, clay) {
+        if (!clay && darkTheme && pureBlack) {
             baseColorScheme.pureBlack(true)
         } else {
             baseColorScheme
@@ -215,6 +288,7 @@ fun SonaraTheme(
     }
 
     val regaColors = when {
+        clay -> ClayColors
         darkTheme && pureBlack -> RegaDarkColors.copy(
             background = Color.Black,
             surface = Color.Black,
@@ -245,11 +319,13 @@ fun RegaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
+    clay: Boolean = false,
     content: @Composable () -> Unit,
 ) = SonaraTheme(
     darkTheme = darkTheme,
     pureBlack = pureBlack,
     themeColor = themeColor,
+    clay = clay,
     content = content,
 )
 

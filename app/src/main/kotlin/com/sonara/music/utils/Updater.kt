@@ -87,8 +87,14 @@ object Updater {
             val size = asset.optLong("size", 0L)
 
             val (arch, variant) = when {
-                name == "Sonara.apk" || name == "Rega-Music.apk" -> "universal" to "foss"
-                name == "Sonara-with-Google-Cast.apk" || name == "Rega-Music-with-Google-Cast.apk" -> "universal" to "gms"
+                name == "NABEAT.apk" || name == "Sonara.apk" || name == "Rega-Music.apk" -> "universal" to "foss"
+                name == "NABEAT-with-Google-Cast.apk" || name == "Sonara-with-Google-Cast.apk" || name == "Rega-Music-with-Google-Cast.apk" -> "universal" to "gms"
+                name.startsWith("NABEAT-") && name.endsWith("-with-Google-Cast.apk") -> {
+                    name.removePrefix("NABEAT-").removeSuffix("-with-Google-Cast.apk") to "gms"
+                }
+                name.startsWith("NABEAT-") && name.endsWith(".apk") -> {
+                    name.removePrefix("NABEAT-").removeSuffix(".apk") to "foss"
+                }
                 name.startsWith("Sonara-") && name.endsWith("-with-Google-Cast.apk") -> {
                     name.removePrefix("Sonara-").removeSuffix("-with-Google-Cast.apk") to "gms"
                 }

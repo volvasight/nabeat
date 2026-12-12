@@ -1,5 +1,29 @@
 <div align="center">
 
+<img src="assets/branding/nabeat_logo.png" alt="NABEAT" width="60%" />
+
+# NABEAT
+
+**NABEAT adalah fork dari [SONARA](https://github.com/Arkrega/Sonara) karya Arkrega (GPL-3.0).**
+
+Klien YouTube Music untuk Android dengan nama, ikon, dan tema **Clay** (pastel lembut) sendiri.
+Kode tetap open source di bawah lisensi **GPL-3.0** — lihat [LICENSE](LICENSE) dan [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
+
+[⬇️ Unduh APK](https://github.com/volvasight/nabeat/releases/latest)
+
+</div>
+
+> [!NOTE]
+> NABEAT bukan produk resmi SONARA/Arkrega. Semua kredit untuk mesin aplikasi, fitur, dan `sonara-core` milik penulis aslinya.
+> Aplikasi ini tidak tersedia di Play Store dan bisa berhenti berfungsi bila YouTube mengubah sistemnya.
+
+---
+
+<details>
+<summary><strong>README asli SONARA (klik untuk membuka)</strong></summary>
+
+<div align="center">
+
 <img src="assets/readme/hero-banner.svg" alt="SONARA — Klien YouTube Music Android dengan Liquid Glass dan Native Rust DSP" width="100%" />
 
 <br/>
@@ -251,3 +275,6 @@ Seluruh merek dagang, merek layanan, dan hak kekayaan intelektual adalah milik p
 <img src="assets/readme/footer-wave.svg" alt="SONARA — Your Sound. Your World." width="100%" />
 
 </div>
+
+
+</details>

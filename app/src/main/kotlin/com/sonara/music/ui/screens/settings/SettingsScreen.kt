@@ -243,7 +243,7 @@ fun SettingsScreen(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.newspaper),
                             title = { Text(stringResource(R.string.changelog)) },
-                            description = { Text("What\'s new in SONARA") },
+                            description = { Text("What\'s new in NABEAT") },
                             onClick = { showChangelog.value = true }
                         )
                     )
@@ -288,7 +288,7 @@ fun SettingsScreen(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.info),
                             title = { Text(stringResource(R.string.about)) },
-                            description = { Text("SONARA v${BuildConfig.VERSION_NAME} • Open-source licenses") },
+                            description = { Text("NABEAT v${BuildConfig.VERSION_NAME} • Open-source licenses") },
                             onClick = { navController.navigate("settings/about") }
                         )
                     )
@@ -297,7 +297,7 @@ fun SettingsScreen(
                             Material3SettingsItem(
                                 icon = painterResource(R.drawable.link),
                                 title = { Text(stringResource(R.string.default_links)) },
-                                description = { Text("Open YouTube Music links directly in SONARA") },
+                                description = { Text("Open YouTube Music links directly in NABEAT") },
                                 onClick = {
                                     try {
                                         val intent = Intent(

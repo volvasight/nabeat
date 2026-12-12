@@ -23,6 +23,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.dialog
 import androidx.navigation.navArgument
+import com.sonara.music.constants.ClayThemeKey
 import com.sonara.music.constants.DarkModeKey
 import com.sonara.music.constants.PureBlackKey
 import com.sonara.music.ui.screens.artist.ArtistAlbumsScreen
@@ -79,11 +80,12 @@ fun NavGraphBuilder.navigationBuilder(
 
     composable(Screens.Search.route) { backStackEntry ->
         val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
+        val clayTheme by rememberPreference(ClayThemeKey, defaultValue = true)
         val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
         val isSystemInDarkTheme = isSystemInDarkTheme()
         val useDarkTheme =
-            remember(darkTheme, isSystemInDarkTheme) {
-                if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
+            remember(darkTheme, isSystemInDarkTheme, clayTheme) {
+                !clayTheme && (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
             }
         val pureBlack =
             remember(pureBlackEnabled, useDarkTheme) {

@@ -36,18 +36,18 @@ fun resolveOriginRepo(): Pair<String, String>? {
 }
 
 val detectedRepo = resolveOriginRepo()
-val regaAppId = regaProperties.getProperty("rega.applicationId") ?: "com.arkrega.sonara"
-val regaAppName = regaProperties.getProperty("rega.applicationName") ?: "SONARA"
+val regaAppId = regaProperties.getProperty("rega.applicationId") ?: "id.volvasight.nabeat"
+val regaAppName = regaProperties.getProperty("rega.applicationName") ?: "NABEAT"
 val regaVersionName = regaProperties.getProperty("rega.versionName") ?: "1.0.0"
 val regaVersionCode = regaProperties.getProperty("rega.versionCode")?.toIntOrNull() ?: 1
 val githubOwner = System.getenv("REGA_GITHUB_OWNER")
     ?: detectedRepo?.first
     ?: regaProperties.getProperty("rega.github.owner")
-    ?: "arkrega"
+    ?: "volvasight"
 val githubRepo = System.getenv("REGA_GITHUB_REPO")
     ?: detectedRepo?.second
     ?: regaProperties.getProperty("rega.github.repo")
-    ?: "sonara"
+    ?: "nabeat"
 val websiteUrl = System.getenv("REGA_WEBSITE_URL")
     ?: regaProperties.getProperty("rega.website.url")
     ?: "https://$githubOwner.github.io/$githubRepo/"

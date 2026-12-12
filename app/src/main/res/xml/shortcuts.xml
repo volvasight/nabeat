@@ -8,7 +8,7 @@
         <intent
             android:action="com.sonara.music.action.SEARCH"
             android:targetClass="com.sonara.music.MainActivity"
-            android:targetPackage="com.arkrega.sonara" />
+            android:targetPackage="id.volvasight.nabeat" />
     </shortcut>
     <shortcut
         android:enabled="true"
@@ -18,6 +18,6 @@
         <intent
             android:action="com.sonara.music.action.LIBRARY"
             android:targetClass="com.sonara.music.MainActivity"
-            android:targetPackage="com.arkrega.sonara" />
+            android:targetPackage="id.volvasight.nabeat" />
     </shortcut>
 </shortcuts>

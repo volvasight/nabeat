@@ -195,7 +195,7 @@ fun PlaybackError(
             OutlinedButton(
                 onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Sonara Playback Error", errorReport))
+                    clipboard.setPrimaryClip(ClipData.newPlainText("NABEAT Playback Error", errorReport))
                 },
                 shape = RoundedCornerShape(8.dp),
             ) {
@@ -229,7 +229,7 @@ private fun buildPlaybackErrorReport(
     reportedAt: Instant,
 ): String =
     buildString {
-        appendLine("Sonara Playback Error Report")
+        appendLine("NABEAT Playback Error Report")
         appendLine("================================")
         appendLine("Time: $reportedAt")
         appendLine("App version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")

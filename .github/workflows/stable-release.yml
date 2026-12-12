@@ -44,7 +44,7 @@ jobs:
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi
 
-      - name: Build Sonara Native Core (Rust)
+      - name: Build Native Core (sonara-core) (Rust)
         run: |
           cargo test --manifest-path sonara-core/Cargo.toml
           NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$(find "$ANDROID_HOME/ndk" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)}"
@@ -173,16 +173,16 @@ jobs:
             exit 1
           fi
 
-          cp "$BUILT_APK" Sonara.apk
-          echo "Output artifact staged: Sonara.apk"
+          cp "$BUILT_APK" NABEAT.apk
+          echo "Output artifact staged: NABEAT.apk"
 
           echo "Running signature verification..."
-          VERIFY_OUTPUT=$("$APKSIGNER" verify --verbose --print-certs Sonara.apk 2>&1)
+          VERIFY_OUTPUT=$("$APKSIGNER" verify --verbose --print-certs NABEAT.apk 2>&1)
           VERIFY_STATUS=$?
           echo "$VERIFY_OUTPUT"
 
           if [ $VERIFY_STATUS -ne 0 ]; then
-            echo "::error::apksigner signature verification failed for Sonara.apk!"
+            echo "::error::apksigner signature verification failed for NABEAT.apk!"
             exit 1
           fi
 
@@ -204,9 +204,9 @@ jobs:
 
       - name: Generate and Validate Checksums
         run: |
-          sha256sum Sonara.apk > SHA256SUMS.txt
+          sha256sum NABEAT.apk > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt || {
-            echo "::error::SHA256SUMS.txt verification failed against Sonara.apk!"
+            echo "::error::SHA256SUMS.txt verification failed against NABEAT.apk!"
             exit 1
           }
           echo "SHA-256 Checksum verified:"
@@ -222,10 +222,10 @@ jobs:
           else
             echo "Changelog entry for $VERSION not found. Falling back to git log."
             {
-              echo "## What's Changed in Sonara $VERSION"
+              echo "## What's Changed in NABEAT $VERSION"
               echo ""
               git log "$(git describe --tags --abbrev=0 "${{ github.ref_name }}^" 2>/dev/null || echo "HEAD~10")..HEAD" \
-                --pretty=format:"- %s" --no-merges | head -20 || echo "- Initial stable release of Sonara"
+                --pretty=format:"- %s" --no-merges | head -20 || echo "- Initial stable release of NABEAT"
             } > release_notes.md
           fi
 
@@ -237,10 +237,10 @@ jobs:
           VERSION="${{ steps.validate_version.outputs.tag_version }}"
 
           gh release create "$TAG" \
-            --title "Sonara $VERSION" \
+            --title "NABEAT $VERSION" \
             --notes-file release_notes.md \
             --latest \
-            Sonara.apk \
+            NABEAT.apk \
             SHA256SUMS.txt
 
       - name: Cleanup Keystore from Runner

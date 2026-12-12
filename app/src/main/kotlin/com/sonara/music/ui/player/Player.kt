@@ -163,6 +163,7 @@ import com.sonara.music.LocalListenTogetherManager
 import com.sonara.music.LocalPlayerConnection
 import com.sonara.music.R
 import com.sonara.music.constants.CropAlbumArtKey
+import com.sonara.music.constants.ClayThemeKey
 import com.sonara.music.constants.DarkModeKey
 import com.sonara.music.constants.HidePlayerThumbnailKey
 import com.sonara.music.constants.HideStatusBarOnFullscreenKey
@@ -312,10 +313,11 @@ fun BottomSheetPlayer(
     )
 
     val isSystemInDarkTheme = isSystemInDarkTheme()
+    val clayTheme by rememberPreference(ClayThemeKey, defaultValue = true)
     val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
     val useDarkTheme =
-        remember(darkTheme, isSystemInDarkTheme) {
-            if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
+        remember(darkTheme, isSystemInDarkTheme, clayTheme) {
+            !clayTheme && (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
         }
 
     val shouldUseDarkButtonColors =
@@ -379,9 +381,9 @@ fun BottomSheetPlayer(
             else -> MaterialTheme.colorScheme.onSurface
         }
     val useBlackBackground =
-        remember(isSystemInDarkTheme, darkTheme, pureBlack) {
+        remember(isSystemInDarkTheme, darkTheme, pureBlack, clayTheme) {
             val useDarkTheme =
-                if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
+                !clayTheme && (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
             useDarkTheme && pureBlack
         }
 

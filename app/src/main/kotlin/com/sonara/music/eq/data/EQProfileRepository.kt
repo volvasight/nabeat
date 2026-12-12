@@ -78,7 +78,7 @@ class EQProfileRepository @Inject constructor(
                     deviceModel = "Flat",
                     bands = createBands(listOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)),
                     preamp = 0.0,
-                    source = "Sonara System",
+                    source = "NABEAT System",
                     isCustom = false
                 ),
                 SavedEQProfile(
@@ -87,7 +87,7 @@ class EQProfileRepository @Inject constructor(
                     deviceModel = "Rock",
                     bands = createBands(listOf(4.5, 3.0, -1.0, -2.0, -1.0, 1.0, 3.0, 4.0, 4.5, 4.5)),
                     preamp = -2.0,
-                    source = "Sonara System",
+                    source = "NABEAT System",
                     isCustom = false
                 ),
                 SavedEQProfile(
@@ -96,7 +96,7 @@ class EQProfileRepository @Inject constructor(
                     deviceModel = "Pop",
                     bands = createBands(listOf(-1.5, -1.0, 2.0, 3.5, 4.0, 3.0, 1.0, -1.0, -1.5, -2.0)),
                     preamp = -1.5,
-                    source = "Sonara System",
+                    source = "NABEAT System",
                     isCustom = false
                 ),
                 SavedEQProfile(
@@ -105,7 +105,7 @@ class EQProfileRepository @Inject constructor(
                     deviceModel = "Jazz",
                     bands = createBands(listOf(3.5, 2.5, 1.0, 1.5, -1.5, -1.5, 0.0, 1.5, 2.5, 3.5)),
                     preamp = -1.5,
-                    source = "Sonara System",
+                    source = "NABEAT System",
                     isCustom = false
                 ),
                 SavedEQProfile(
@@ -114,7 +114,7 @@ class EQProfileRepository @Inject constructor(
                     deviceModel = "Classical",
                     bands = createBands(listOf(4.5, 3.5, 2.5, 2.0, -1.5, -1.5, 0.0, 2.0, 3.0, 3.5)),
                     preamp = -2.0,
-                    source = "Sonara System",
+                    source = "NABEAT System",
                     isCustom = false
                 ),
                 SavedEQProfile(
@@ -123,7 +123,7 @@ class EQProfileRepository @Inject constructor(
                     deviceModel = "Bass Boost",
                     bands = createBands(listOf(6.0, 5.5, 4.0, 2.5, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0)),
                     preamp = -3.0,
-                    source = "Sonara System",
+                    source = "NABEAT System",
                     isCustom = false
                 ),
                 SavedEQProfile(
@@ -132,7 +132,7 @@ class EQProfileRepository @Inject constructor(
                     deviceModel = "Vocal",
                     bands = createBands(listOf(-2.0, -2.5, -1.0, 1.5, 3.5, 4.0, 3.5, 1.5, 0.0, -1.5)),
                     preamp = -1.5,
-                    source = "Sonara System",
+                    source = "NABEAT System",
                     isCustom = false
                 )
             )

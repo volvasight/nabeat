@@ -120,6 +120,7 @@ import com.sonara.music.LocalPlayerConnection
 import com.sonara.music.R
 import com.sonara.music.constants.AiProviderKey
 import com.sonara.music.constants.AiSystemPromptKey
+import com.sonara.music.constants.ClayThemeKey
 import com.sonara.music.constants.DarkModeKey
 import com.sonara.music.constants.DeeplApiKey
 import com.sonara.music.constants.DeeplFormalityKey
@@ -242,11 +243,12 @@ fun OriginalLyrics(
         defaultValue = PlayerBackgroundStyle.DEFAULT,
     )
 
+    val clayTheme by rememberPreference(ClayThemeKey, defaultValue = true)
     val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
     val isSystemInDarkTheme = isSystemInDarkTheme()
     val useDarkTheme =
-        remember(darkTheme, isSystemInDarkTheme) {
-            if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
+        remember(darkTheme, isSystemInDarkTheme, clayTheme) {
+            !clayTheme && (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
         }
 
     val decodedList =

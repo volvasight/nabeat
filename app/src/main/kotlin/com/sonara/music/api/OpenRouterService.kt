@@ -71,8 +71,8 @@ object OpenRouterService {
                             .apply {
                                 if (apiKey.isNotBlank()) addHeader("Authorization", "Bearer ${apiKey.trim()}")
                             }.addHeader("Content-Type", "application/json")
-                            .addHeader("HTTP-Referer", "https://github.com/arkrega/sonara")
-                            .addHeader("X-Title", "Sonara")
+                            .addHeader("HTTP-Referer", "https://github.com/volvasight/nabeat")
+                            .addHeader("X-Title", "NABEAT")
                             .post(body.toString().toRequestBody(jsonMediaType))
                             .build()
 

@@ -151,7 +151,7 @@ private fun createExportFile(
     filename: String,
 ): File {
     // Create directory if it doesn't exist
-    val exportDir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "SonaraExports")
+    val exportDir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "NABEATExports")
     if (!exportDir.exists()) {
         exportDir.mkdirs()
     }
@@ -200,7 +200,7 @@ fun saveToPublicDocuments(
     context: Context,
     source: File,
     mimeType: String,
-    subdirectory: String = "SonaraExports",
+    subdirectory: String = "NABEATExports",
 ): Result<Uri> {
     return try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

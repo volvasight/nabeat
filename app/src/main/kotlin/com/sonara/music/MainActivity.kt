@@ -143,6 +143,7 @@ import com.sonara.innertube.models.WatchEndpoint
 import com.sonara.music.constants.AppBarHeight
 import com.sonara.music.constants.AppLanguageKey
 import com.sonara.music.constants.CheckForUpdatesKey
+import com.sonara.music.constants.ClayThemeKey
 import com.sonara.music.constants.DarkModeKey
 import com.sonara.music.constants.InnerTubeCookieKey
 import com.sonara.music.constants.IntroCompletedKey
@@ -701,11 +702,12 @@ class MainActivity : FragmentActivity() {
             applyRefreshRatePreference(enableHighRefreshRate)
         }
 
+        val clayTheme by rememberPreference(ClayThemeKey, defaultValue = true)
         val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
         val isSystemInDarkTheme = isSystemInDarkTheme()
         val useDarkTheme =
-            remember(darkTheme, isSystemInDarkTheme) {
-                if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
+            remember(darkTheme, isSystemInDarkTheme, clayTheme) {
+                !clayTheme && (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
             }
 
         LaunchedEffect(useDarkTheme) {
@@ -766,6 +768,7 @@ class MainActivity : FragmentActivity() {
             darkTheme = useDarkTheme,
             pureBlack = pureBlack,
             themeColor = themeColor,
+            clay = clayTheme,
         ) {
             val currentDensity = LocalDensity.current
             val windowInfo = LocalWindowInfo.current

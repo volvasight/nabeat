@@ -87,6 +87,7 @@ import com.sonara.music.LocalListenTogetherManager
 import com.sonara.music.LocalPlayerConnection
 import com.sonara.music.R
 import com.sonara.music.constants.CropAlbumArtKey
+import com.sonara.music.constants.ClayThemeKey
 import com.sonara.music.constants.DarkModeKey
 import com.sonara.music.constants.MiniPlayerHeight
 import com.sonara.music.constants.PureBlackMiniPlayerKey
@@ -198,10 +199,11 @@ private fun NewMiniPlayer(
     val context = LocalContext.current
     var gradientColors by remember { mutableStateOf<List<Color>>(emptyList()) }
     val isSystemInDarkTheme = isSystemInDarkTheme()
+    val clayTheme by rememberPreference(ClayThemeKey, defaultValue = true)
     val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
     val useDarkTheme =
-        remember(darkTheme, isSystemInDarkTheme) {
-            if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
+        remember(darkTheme, isSystemInDarkTheme, clayTheme) {
+            !clayTheme && (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
         }
 
     // Player states - only collect what's needed at this level
