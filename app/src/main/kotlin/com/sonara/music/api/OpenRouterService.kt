@@ -71,8 +71,13 @@ object OpenRouterService {
                             .apply {
                                 if (apiKey.isNotBlank()) addHeader("Authorization", "Bearer ${apiKey.trim()}")
                             }.addHeader("Content-Type", "application/json")
-                            .addHeader("HTTP-Referer", "https://github.com/volvasight/nabeat")
-                            .addHeader("X-Title", "NABEAT")
+                            .apply {
+                                // OpenRouter attribution headers only; KIE.ai and others get a plain request.
+                                if (baseUrl.ifBlank { OpenRouterDefaultBaseUrl }.contains("openrouter.ai")) {
+                                    addHeader("HTTP-Referer", "https://github.com/volvasight/nabeat")
+                                    addHeader("X-Title", "NABEAT")
+                                }
+                            }
                             .post(body.toString().toRequestBody(jsonMediaType))
                             .build()
 
@@ -123,15 +128,15 @@ internal fun buildTranslationRequest(
     val lineCount = text.lines().size
     val systemPrompt =
         customSystemPrompt.takeIf(String::isNotBlank)?.replace("{lineCount}", lineCount.toString())
-            ?: """You are a precise lyrics translation assistant. Your output must ALWAYS be a valid JSON object of the form {"lines": ["line1", "line2", "line3"].
+            ?: """You translate song lyrics so they read like lyrics written by a native speaker, not like a dictionary.
+Your output must ALWAYS be a valid JSON object of the form {"lines": ["line1", "line2", "line3"]}.
 
 CRITICAL RULES:
-1. Output ONLY the JSON object: {"lines": ["line1", "line2", "line3"]}
-2. NO explanations, NO questions, NO additional text
-3. Each input line maps to exactly one entry in the "lines" array
-4. Preserve empty lines as empty strings ""
-5. The "lines" array must contain EXACTLY $lineCount items
-6. If uncertain, provide best approximation but maintain line count"""
+1. Output ONLY the JSON object, NO explanations, NO notes, NO questions
+2. Each input line maps to exactly one entry in the "lines" array, in the same order
+3. The "lines" array must contain EXACTLY $lineCount items
+4. Never merge or split lines; if a line is a fragment, translate it as a fragment
+5. If uncertain, give your best natural guess but keep the line count"""
     val userPrompt =
         when (mode) {
             "Romanized" -> {
@@ -182,19 +187,28 @@ Output MUST be a JSON object {"lines": [...]} with EXACTLY $lineCount strings in
             }
 
             else -> {
-                """Translate the following $lineCount lines to $targetLanguage.
+                val indonesianStyle =
+                    if (targetLanguage.equals("Indonesian", ignoreCase = true) || targetLanguage.equals("id", ignoreCase = true)) {
+                        """
+- Use casual, everyday Indonesian like a local songwriter: "aku"/"kau" (or "kamu"), never "saya"/"Anda"
+- Prefer natural spoken forms ("nggak", "udah", "aja", "banget") when they fit the mood, but keep it tasteful
+- Examples of the expected feel: "So come rain on my parade" -> "Jadi hancurkan saja hariku"; "I guess we were doomed from the start" -> "Kurasa kita sudah ditakdirkan hancur sejak awal"
+"""
+                    } else {
+                        ""
+                    }
+                """Translate these song lyrics ($lineCount lines) into $targetLanguage. Read ALL lines first so you understand the story, then translate each line.
 
-IMPORTANT:
-- Provide natural, accurate translation
-- Maintain poetic flow and meaning
-- Keep punctuation appropriate for target language
-- Preserve line-by-line structure exactly
-- For song lyrics, prioritize singability
-
+STYLE:
+- Natural, emotional and singable, the way a native speaker would actually write the lyric
+- Translate idioms and slang by their MEANING, never word-for-word ("rain on my parade" = ruin my day, "out of my mind" = crazy)
+- Keep the tone (sad, angry, playful, romantic) and keep pronouns consistent across the song
+- Short lines stay short; repeated lines (chorus) get the same translation every time
+- Keep names, brand names and pure vocal sounds ("oh", "yeah", "la la") as they are$indonesianStyle
 Input ($lineCount lines):
 $text
 
-Output MUST be a JSON object {"lines": [...]} with EXACTLY $lineCount strings."""
+Output MUST be a JSON object {"lines": [...]} with EXACTLY $lineCount strings, one per input line, nothing else."""
             }
         }
 
@@ -217,13 +231,16 @@ Output MUST be a JSON object {"lines": [...]} with EXACTLY $lineCount strings.""
             },
         )
         if (model.isNotBlank()) put("model", model)
+        // KIE.ai (https://api.kie.ai/{model}/v1/chat/completions) routes by URL and may front GPT-5 or
+        // Gemini, so send a plain OpenAI chat-completions body: no sampling caps, no response_format.
+        val isKie = baseUrl.contains("api.kie.ai")
         // OpenAI's GPT-5 models reject max_tokens and non-default temperatures, and reasoning tokens
         // count against any output cap, so let them use their defaults.
-        if (!baseUrl.contains("api.openai.com")) {
-            put("temperature", 0.3)
-            put("max_tokens", lineCount * 100)
+        if (!baseUrl.contains("api.openai.com") && !isKie) {
+            put("temperature", 0.5)
+            put("max_tokens", lineCount * 120)
         }
-        put(
+        if (!isKie) put(
             "response_format",
             buildJsonObject {
                 put("type", "json_schema")
@@ -270,17 +287,9 @@ Output MUST be a JSON object {"lines": [...]} with EXACTLY $lineCount strings.""
                 )
             },
         )
-        // OpenRouter-only routing preference; fail instead of silently degrading to
-        // unvalidated JSON on endpoints without structured-output support
-        if (baseUrl.contains("openrouter.ai")) {
-            put(
-                "provider",
-                buildJsonObject {
-                    put("require_parameters", true)
-                },
-            )
-        }
-        if (stream) put("stream", true)
+        // NABEAT 1.2.0: no OpenRouter "require_parameters": free models (e.g. Gemma) lack strict
+        // structured outputs and would be filtered out; parseTranslationContent is lenient instead.
+        put("stream", stream)
     }
 }
 

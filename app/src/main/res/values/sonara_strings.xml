@@ -1138,4 +1138,24 @@
     <string name="credits_fork_of_sonara">NABEAT is a fork of SONARA by Arkrega (GPL-3.0)</string>
     <string name="nabeat_clay_theme">Clay theme</string>
     <string name="nabeat_clay_theme_desc">Soft pastel clay look. Turn off to use light or dark mode.</string>
+    <!-- NABEAT 1.2.0: translation -->
+    <string name="nabeat_translator_active">Active translator</string>
+    <string name="nabeat_translator_active_value">Active: %1$s</string>
+    <string name="nabeat_translator_hint">Add a free OpenRouter key for more natural translations</string>
+    <string name="nabeat_translator_ai_desc">AI translation for natural, singable lyrics. Falls back to Google if it fails.</string>
+    <string name="nabeat_ai_kie_api_key">KIE.ai API key</string>
+    <string name="nabeat_ai_provider_kie_help">OpenAI-compatible models (Gemini, GPT). Get a key at https://kie.ai</string>
+    <string name="nabeat_own_api_title">Better translation (use your own API)</string>
+    <string name="nabeat_own_api_provider">Translator</string>
+    <string name="nabeat_own_api_google_free">Google (free)</string>
+    <string name="nabeat_own_api_key">API key</string>
+    <string name="nabeat_own_api_key_paste">Paste your API key</string>
+    <string name="nabeat_own_api_no_key">No key yet. Paste your API key first.</string>
+    <string name="nabeat_own_api_test">Test</string>
+    <string name="nabeat_own_api_testing">Testing…</string>
+    <string name="nabeat_own_api_test_desc">Translate one sample line with these settings</string>
+    <string name="nabeat_own_api_test_ok">It works</string>
+    <string name="nabeat_own_api_test_failed">Failed</string>
+    <string name="nabeat_own_api_help_title">Get a key</string>
+    <string name="nabeat_own_api_help">OpenRouter: openrouter.ai/keys (has free models). KIE.ai: kie.ai. The key stays on this phone. If AI fails, the song uses Google.</string>
 </resources>

@@ -225,7 +225,7 @@ fun OriginalLyrics(
     val deeplApiKey by rememberPreference(DeeplApiKey, "")
     val aiProvider by rememberPreference(AiProviderKey, com.sonara.music.lyrics.TranslationDefaults.DEFAULT_PROVIDER)
     val openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, "https://openrouter.ai/api/v1/chat/completions")
-    val openRouterModel by rememberPreference(OpenRouterModelKey, "google/gemini-2.5-flash-lite")
+    val openRouterModel by rememberPreference(OpenRouterModelKey, com.sonara.music.constants.OpenRouterDefaultModel)
     val translateLanguage by rememberPreference(TranslateLanguageKey, com.sonara.music.lyrics.TranslationDefaults.deviceLanguage())
     val translateMode by rememberPreference(TranslateModeKey, "Literal")
     val deeplFormality by rememberPreference(DeeplFormalityKey, "default")
@@ -402,7 +402,7 @@ fun OriginalLyrics(
     LaunchedEffect(showLyrics, lines.size) {
         LyricsTranslationHelper.manualTrigger.collect {
             val effectiveApiKey = if (aiProvider == "DeepL") deeplApiKey else openRouterApiKey
-            val canTranslate = effectiveApiKey.isNotBlank() || com.sonara.music.lyrics.TranslationDefaults.isKeyless(aiProvider)
+            val canTranslate = true // NABEAT 1.2.0: keyless Google is always the fallback
             if (showLyrics && lines.isNotEmpty() && canTranslate) {
                 LyricsTranslationHelper.translateLyrics(
                     lyrics = lines,

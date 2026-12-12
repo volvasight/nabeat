@@ -26,7 +26,7 @@ class OpenRouterServiceTest {
     }
 
     @Test
-    fun `request uses structured outputs with a lines schema and strict parameter routing`() {
+    fun `request uses structured outputs with a lines schema without strict parameter routing`() {
         val request =
             buildTranslationRequest(
                 text = "one\ntwo",
@@ -43,7 +43,28 @@ class OpenRouterServiceTest {
         val lines = schema.getValue("properties").jsonObject.getValue("lines").jsonObject
         assertEquals("array", lines.getValue("type").jsonPrimitive.content)
         assertEquals("string", lines.getValue("items").jsonObject.getValue("type").jsonPrimitive.content)
-        assertTrue(request.getValue("provider").jsonObject.getValue("require_parameters").jsonPrimitive.boolean)
+        // NABEAT 1.2.0: no require_parameters, so free OpenRouter models stay routable.
+        assertTrue("provider" !in request)
+        assertTrue(!request.getValue("stream").jsonPrimitive.boolean)
+    }
+
+    @Test
+    fun `kie requests are plain openai chat completions`() {
+        val request =
+            buildTranslationRequest(
+                text = "one",
+                targetLanguage = "Indonesian",
+                model = "gemini-4-hydrogen-openai",
+                mode = "Translated",
+                customSystemPrompt = "",
+                baseUrl = "https://api.kie.ai/gemini-4-hydrogen-openai/v1/chat/completions",
+            )
+
+        assertTrue("response_format" !in request)
+        assertTrue("max_tokens" !in request)
+        assertTrue("temperature" !in request)
+        assertTrue("provider" !in request)
+        assertTrue(!request.getValue("stream").jsonPrimitive.boolean)
     }
 
     @Test

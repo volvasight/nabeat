@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -60,6 +61,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -89,6 +91,11 @@ private fun isRouteSelected(currentRoute: String?, screenRoute: String, navigati
     return false
 }
 
+/**
+ * NABEAT 1.2.0: Resona-style bottom navigation. A plain, full-width bar docked to the bottom
+ * edge (no floating capsule / glass dock). The selected tab shows its icon inside a small
+ * filled pill with the label underneath. Colours come from the theme only.
+ */
 @Composable
 fun AppNavigationBar(
     navigationItems: List<Screens>,
@@ -102,222 +109,23 @@ fun AppNavigationBar(
 ) {
     val haptics = LocalHapticFeedback.current
     val viewConfiguration = LocalViewConfiguration.current
-    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     val currentOnItemClick by rememberUpdatedState(onItemClick)
-    val selectedIndex = remember(currentRoute, navigationItems) {
-        navigationItems.indexOfFirst { screen ->
-            isRouteSelected(currentRoute, screen.route, navigationItems)
-        }
-    }
-
-    val barShape = RoundedCornerShape(20.dp)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.Transparent)
+            .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer)
             .windowInsetsPadding(
                 NavigationBarDefaults.windowInsets.only(
                     WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
                 ),
-            )
-            .padding(
-                horizontal = 14.dp,
-                vertical = if (liquidGlassEnabled && slimNav) 0.dp else 6.dp,
             ),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.TopCenter,
     ) {
-        if (liquidGlassEnabled && navigationItems.isNotEmpty()) {
-            var lastValidIndex by remember { mutableIntStateOf(selectedIndex.coerceAtLeast(0)) }
-            if (selectedIndex >= 0) {
-                lastValidIndex = selectedIndex
-            }
-            val animatedIndex by animateFloatAsState(
-                targetValue = lastValidIndex.coerceIn(0, navigationItems.lastIndex).toFloat(),
-                animationSpec = spring(
-                    dampingRatio = 0.72f,
-                    stiffness = 420f,
-                ),
-                label = "glassDockSlide",
-            )
-            val indicatorAlpha by animateFloatAsState(
-                targetValue = if (selectedIndex >= 0) 1f else 0f,
-                animationSpec = tween(180),
-                label = "glassDockIndicatorAlpha",
-            )
-            val regaColors = LocalRegaColors.current
-            val density = LocalDensity.current
-
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(if (slimNav) 52.dp else 60.dp)
-                    .shadow(
-                        elevation = 16.dp,
-                        shape = CircleShape,
-                        clip = false,
-                        ambientColor = Color.Black.copy(alpha = 0.35f),
-                        spotColor = Color.Black.copy(alpha = 0.35f),
-                    )
-                    .regaGlassSpecular(
-                        shape = CircleShape,
-                        tintColor = regaColors.glassTint,
-                        borderColor = regaColors.glassBorder,
-                    )
-                    .padding(4.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (indicatorAlpha > 0.01f) {
-                    val tabWidth = maxWidth / navigationItems.size
-                    val tabWidthPx = with(density) { tabWidth.toPx() }
-                    RegaLiquidGlass(
-                        modifier = Modifier
-                            .offset { IntOffset((animatedIndex * tabWidthPx).roundToInt(), 0) }
-                            .width(tabWidth)
-                            .fillMaxHeight()
-                            .graphicsLayer { alpha = indicatorAlpha },
-                        shape = CircleShape,
-                        borderColor = Color.White.copy(alpha = if (regaColors.isDark) 0.34f else 0.72f),
-                        style = RegaGlassStyle.preset(
-                            material = RegaGlassMaterial.Clear,
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                            borderRadius = 26.dp,
-                            elevation = 0.dp,
-                        ),
-                    ) {}
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    navigationItems.forEach { screen ->
-                        val isSelected = remember(currentRoute, screen.route) {
-                            isRouteSelected(currentRoute, screen.route, navigationItems)
-                        }
-                        val currentIsSelected by rememberUpdatedState(isSelected)
-                        val iconRes = remember(isSelected, screen) {
-                            if (isSelected) screen.iconIdActive else screen.iconIdInactive
-                        }
-
-                        val isSearchItem = screen == Screens.Search && onSearchLongClick != null
-                        val isHomeHoldItem = screen == Screens.Home && onHomeLongHold != null
-                        val interactionSource = remember { MutableInteractionSource() }
-
-                        if (isSearchItem || isHomeHoldItem) {
-                            LaunchedEffect(interactionSource) {
-                                var isLongClick = false
-                                interactionSource.interactions.collectLatest { interaction ->
-                                    when (interaction) {
-                                        is PressInteraction.Press -> {
-                                            isLongClick = false
-                                            delay(if (isHomeHoldItem) 15_000L else viewConfiguration.longPressTimeoutMillis)
-                                            isLongClick = true
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            if (isHomeHoldItem) onHomeLongHold.invoke() else onSearchLongClick?.invoke()
-                                        }
-                                        is PressInteraction.Release -> {
-                                            if (!isLongClick) currentOnItemClick(screen, currentIsSelected)
-                                        }
-                                        is PressInteraction.Cancel -> isLongClick = false
-                                    }
-                                }
-                            }
-                        }
-
-                        val pressed by interactionSource.collectIsPressedAsState()
-                        val cellScale by animateFloatAsState(
-                            targetValue = if (pressed) 0.94f else 1f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = 520f,
-                            ),
-                            label = "glassNavCellScale",
-                        )
-                        val contentTint by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            animationSpec = tween(220),
-                            label = "glassNavContentTint",
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .graphicsLayer {
-                                    scaleX = cellScale
-                                    scaleY = cellScale
-                                }
-                                .clip(CircleShape)
-                                .clickable(
-                                    interactionSource = interactionSource,
-                                    indication = ripple(bounded = true),
-                                    onClick = {
-                                        if (!isSearchItem && !isHomeHoldItem) {
-                                            currentOnItemClick(screen, currentIsSelected)
-                                        }
-                                    },
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = iconRes),
-                                    contentDescription = stringResource(screen.titleId),
-                                    tint = contentTint,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                if (!slimNav) {
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        text = stringResource(screen.titleId),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = SonaraLabelStyle.copy(fontSize = 9.sp, letterSpacing = 0.3.sp),
-                                        color = contentTint,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            return@Box
-        }
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (slimNav) 52.dp else 58.dp)
-                .shadow(
-                    elevation = 18.dp,
-                    shape = barShape,
-                    clip = false,
-                    ambientColor = Color.Black.copy(alpha = 0.55f),
-                    spotColor = Color.Black.copy(alpha = 0.55f),
-                )
-                .clip(barShape)
-                .background(
-                    if (pureBlack) {
-                        Color.Black.copy(alpha = 0.94f)
-                    } else {
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
-                    },
-                )
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                    shape = barShape,
-                )
-                .padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                .height(if (slimNav) com.sonara.music.constants.SlimNavBarHeight else com.sonara.music.constants.NavigationBarHeight),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             navigationItems.forEach { screen ->
@@ -343,7 +151,7 @@ fun AppNavigationBar(
                                     delay(if (isHomeHoldItem) 15_000L else viewConfiguration.longPressTimeoutMillis)
                                     isLongClick = true
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    if (isHomeHoldItem) onHomeLongHold.invoke() else onSearchLongClick?.invoke()
+                                    if (isHomeHoldItem) onHomeLongHold?.invoke() else onSearchLongClick?.invoke()
                                 }
                                 is PressInteraction.Release -> {
                                     if (!isLongClick) currentOnItemClick(screen, currentIsSelected)
@@ -354,102 +162,72 @@ fun AppNavigationBar(
                     }
                 }
 
-                val pressed by interactionSource.collectIsPressedAsState()
-                val cellScale by animateFloatAsState(
-                    targetValue = if (pressed) 0.94f else 1f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = 520f,
-                    ),
-                    label = "navCellScale",
-                )
-                val cellColor by animateColorAsState(
+                val pillColor by animateColorAsState(
                     targetValue = if (isSelected) {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
+                        MaterialTheme.colorScheme.secondaryContainer
                     } else {
                         Color.Transparent
                     },
-                    animationSpec = tween(220),
-                    label = "navCellColor",
+                    animationSpec = tween(200),
+                    label = "navPillColor",
                 )
-                val contentTint by animateColorAsState(
+                val iconTint by animateColorAsState(
                     targetValue = if (isSelected) {
-                        MaterialTheme.colorScheme.onSurface
+                        MaterialTheme.colorScheme.onSecondaryContainer
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    animationSpec = tween(220),
-                    label = "navContentTint",
+                    animationSpec = tween(200),
+                    label = "navIconTint",
                 )
-                val cellShape = RoundedCornerShape(14.dp)
 
-                Box(
+                Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .padding(vertical = 4.dp)
-                        .graphicsLayer {
-                            scaleX = cellScale
-                            scaleY = cellScale
-                        }
-                        .clip(cellShape)
-                        .background(cellColor)
-                        .then(
-                            if (isSelected) {
-                                Modifier.border(
-                                    width = 1.dp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
-                                    shape = cellShape,
-                                )
-                            } else {
-                                Modifier
-                            },
-                        )
                         .clickable(
                             interactionSource = interactionSource,
-                            indication = ripple(bounded = true),
+                            indication = null,
                             onClick = {
                                 if (!isSearchItem && !isHomeHoldItem) {
                                     currentOnItemClick(screen, currentIsSelected)
                                 }
                             },
                         ),
-                    contentAlignment = Alignment.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    if (isSelected) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(top = 3.dp)
-                                .width(12.dp)
-                                .height(2.dp)
-                                .background(
-                                    MaterialTheme.colorScheme.primary,
-                                    RoundedCornerShape(1.dp),
-                                ),
-                        )
-                    }
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                    Box(
+                        modifier = Modifier
+                            .width(60.dp)
+                            .height(32.dp)
+                            .clip(CircleShape)
+                            .background(pillColor)
+                            .indication(interactionSource, ripple(bounded = true)),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             painter = painterResource(id = iconRes),
                             contentDescription = stringResource(screen.titleId),
-                            tint = contentTint,
-                            modifier = Modifier.size(20.dp),
+                            tint = iconTint,
+                            modifier = Modifier.size(22.dp),
                         )
-                        if (!slimNav) {
-                            Spacer(Modifier.height(3.dp))
-                            Text(
-                                text = stringResource(screen.titleId),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = SonaraLabelStyle.copy(fontSize = 9.sp, letterSpacing = 0.3.sp),
-                                color = contentTint,
-                            )
-                        }
+                    }
+                    if (!slimNav) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(screen.titleId),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            ),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
                     }
                 }
             }

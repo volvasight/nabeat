@@ -50,6 +50,7 @@ import com.sonara.music.constants.DEFAULT_AI_SYSTEM_PROMPT
 import com.sonara.music.constants.DeeplApiKey
 import com.sonara.music.constants.DeeplFormalityKey
 import com.sonara.music.constants.LanguageCodeToName
+import com.sonara.music.constants.KieApiKey
 import com.sonara.music.constants.OpenRouterApiKey
 import com.sonara.music.constants.OpenRouterBaseUrlKey
 import com.sonara.music.constants.OpenRouterModelKey
@@ -72,10 +73,20 @@ fun AiSettings(navController: NavController) {
     var aiProvider by rememberPreference(AiProviderKey, TranslationDefaults.DEFAULT_PROVIDER)
     var openRouterApiKey by rememberPreference(OpenRouterApiKey, "")
     var openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, "https://openrouter.ai/api/v1/chat/completions")
-    var openRouterModel by rememberPreference(OpenRouterModelKey, "google/gemini-2.5-flash-lite")
+    var openRouterModel by rememberPreference(OpenRouterModelKey, com.sonara.music.constants.OpenRouterDefaultModel)
     var translateLanguage by rememberPreference(TranslateLanguageKey, TranslationDefaults.deviceLanguage())
     var translateMode by rememberPreference(TranslateModeKey, "Literal")
     var deeplApiKey by rememberPreference(DeeplApiKey, "")
+    var kieApiKey by rememberPreference(KieApiKey, "")
+    var showKieApiKeyDialog by rememberSaveable { mutableStateOf(false) }
+    val activeTranslator = TranslationDefaults.resolve(
+        provider = aiProvider,
+        apiKey = openRouterApiKey,
+        baseUrl = openRouterBaseUrl,
+        model = openRouterModel,
+        deeplApiKey = deeplApiKey,
+        kieApiKey = kieApiKey,
+    )
     var deeplFormality by rememberPreference(DeeplFormalityKey, "default")
     var aiSystemPrompt by rememberPreference(AiSystemPromptKey, "")
     val googleProviderName = stringResource(R.string.ai_provider_google_name)
@@ -85,6 +96,8 @@ fun AiSettings(navController: NavController) {
         mapOf(
             TranslationDefaults.PROVIDER_GOOGLE to "",
             "OpenRouter" to "https://openrouter.ai/api/v1/chat/completions",
+            // NABEAT 1.2.0: KIE.ai routes by model in the URL; built from the model id when translating.
+            TranslationDefaults.PROVIDER_KIE to TranslationDefaults.kieUrl(TranslationDefaults.KIE_DEFAULT_MODEL),
             "OpenAI" to "https://api.openai.com/v1/chat/completions",
             "Perplexity" to "https://api.perplexity.ai/chat/completions",
             "Claude" to "https://api.anthropic.com/v1/messages",
@@ -100,6 +113,7 @@ fun AiSettings(navController: NavController) {
         mapOf(
             TranslationDefaults.PROVIDER_GOOGLE to stringResource(R.string.ai_provider_google_help),
             "OpenRouter" to stringResource(R.string.ai_provider_openrouter_help),
+            TranslationDefaults.PROVIDER_KIE to stringResource(R.string.nabeat_ai_provider_kie_help),
             "OpenAI" to stringResource(R.string.ai_provider_openai_help),
             "Perplexity" to stringResource(R.string.ai_provider_perplexity_help),
             "Claude" to stringResource(R.string.ai_provider_claude_help),
@@ -115,6 +129,9 @@ fun AiSettings(navController: NavController) {
         mapOf(
             "OpenRouter" to
                 listOf(
+                    // NABEAT 1.2.0: free models first (checked on openrouter.ai/api/v1/models, 2026-12-12).
+                    TranslationDefaults.OPENROUTER_FREE_MODEL,
+                    "meta/muse-ember-1.1:free",
                     "inception/mercury-2.5-preview", // really fucking fast
                     "meta/muse-spark-1.3", // cheap
                     "z-ai/glm-5.3-flash", // pretty fast and cheap
@@ -169,6 +186,7 @@ fun AiSettings(navController: NavController) {
                 listOf(
                     "mercury-2", // insanely fast diffusion LLM, supports structured outputs
                 ),
+            TranslationDefaults.PROVIDER_KIE to TranslationDefaults.KIE_MODELS,
             "DeepL" to listOf(),
             "Custom" to listOf(),
             TranslationDefaults.PROVIDER_GOOGLE to listOf(),
@@ -366,6 +384,19 @@ fun AiSettings(navController: NavController) {
         )
     }
 
+    if (showKieApiKeyDialog) {
+        TextFieldDialog(
+            title = { Text(stringResource(R.string.nabeat_ai_kie_api_key)) },
+            icon = { Icon(painterResource(R.drawable.key), null) },
+            initialTextFieldValue = TextFieldValue(text = kieApiKey),
+            onDone = {
+                kieApiKey = it.trim()
+                showKieApiKeyDialog = false
+            },
+            onDismiss = { showKieApiKeyDialog = false },
+        )
+    }
+
     if (showDeeplApiKeyDialog) {
         TextFieldDialog(
             title = { Text("DeepL ${stringResource(R.string.ai_api_key)}") },
@@ -501,6 +532,38 @@ fun AiSettings(navController: NavController) {
             ),
         )
 
+        // NABEAT 1.2.0: show which translator will actually run (AI-first, then Google).
+        Material3SettingsGroup(
+            title = stringResource(R.string.nabeat_translator_active),
+            items =
+                listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.translate),
+                        title = {
+                            Text(
+                                if (activeTranslator.provider == TranslationDefaults.PROVIDER_GOOGLE) {
+                                    googleProviderName
+                                } else {
+                                    activeTranslator.label
+                                },
+                            )
+                        },
+                        description = {
+                            Text(
+                                if (activeTranslator.isAi) {
+                                    stringResource(R.string.nabeat_translator_ai_desc)
+                                } else {
+                                    stringResource(R.string.nabeat_translator_hint)
+                                },
+                            )
+                        },
+                        onClick = { showProviderDialog = true },
+                    ),
+                ),
+        )
+
+        Spacer(modifier = Modifier.height(27.dp))
+
         Material3SettingsGroup(
             title = stringResource(R.string.ai_provider),
             items =
@@ -580,6 +643,31 @@ fun AiSettings(navController: NavController) {
                                     )
                                 },
                                 onClick = { showDeeplFormalityDialog = true },
+                            ),
+                        )
+                    } else if (aiProvider == TranslationDefaults.PROVIDER_KIE) {
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.key),
+                                title = { Text(stringResource(R.string.nabeat_ai_kie_api_key)) },
+                                description = {
+                                    Text(
+                                        if (kieApiKey.isNotEmpty()) {
+                                            "•".repeat(minOf(kieApiKey.length, 8))
+                                        } else {
+                                            stringResource(R.string.not_set)
+                                        },
+                                    )
+                                },
+                                onClick = { showKieApiKeyDialog = true },
+                            ),
+                        )
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.discover_tune),
+                                title = { Text(stringResource(R.string.ai_model)) },
+                                description = { Text(activeTranslator.model.ifBlank { TranslationDefaults.KIE_DEFAULT_MODEL }) },
+                                onClick = { showModelDialog = true },
                             ),
                         )
                     } else {

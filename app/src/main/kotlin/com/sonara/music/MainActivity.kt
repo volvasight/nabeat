@@ -146,6 +146,8 @@ import com.sonara.music.constants.CheckForUpdatesKey
 import com.sonara.music.constants.ClayThemeKey
 import com.sonara.music.constants.DarkModeKey
 import com.sonara.music.constants.InnerTubeCookieKey
+import com.sonara.music.ui.component.NabeatAccountSheet
+import com.sonara.music.ui.component.NabeatAvatar
 import com.sonara.music.constants.IntroCompletedKey
 import com.sonara.music.constants.OnboardingStateKey
 import com.sonara.music.constants.DefaultOpenTabKey
@@ -845,10 +847,12 @@ class MainActivity : FragmentActivity() {
                 val (listenTogetherInTopBar) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
                 val navigationItems =
                     remember(listenTogetherInTopBar) {
+                        // NABEAT 1.2.0 (Resona layout): Profile is no longer a tab; it opens from
+                        // the avatar in the Home top bar.
                         if (listenTogetherInTopBar) {
-                            Screens.MainScreens.filter { it != Screens.ListenTogether }
+                            Screens.MainScreens.filter { it != Screens.ListenTogether && it != Screens.Profile }
                         } else {
-                            Screens.MainScreens
+                            Screens.MainScreens.filter { it != Screens.Profile }
                         }
                     }
                 val routeIndexMap = remember(navigationItems) {
@@ -1235,6 +1239,11 @@ class MainActivity : FragmentActivity() {
                     }
 
                 var showAccountDialog by remember { mutableStateOf(false) }
+                var showAccountSheet by remember { mutableStateOf(false) }
+                val homeAccountName by homeViewModel.accountName.collectAsStateWithLifecycle()
+                val homeAccountImageUrl by homeViewModel.accountImageUrl.collectAsStateWithLifecycle()
+                val (homeInnerTubeCookie) = rememberPreference(InnerTubeCookieKey, "")
+                val homeIsLoggedIn = remember(homeInnerTubeCookie) { "SAPISID" in homeInnerTubeCookie }
 
                 val pauseListenHistory by rememberPreference(PauseListenHistoryKey, defaultValue = false)
                 val eventCount by database.eventCount().collectAsStateWithLifecycle(initialValue = 0)
@@ -1416,6 +1425,36 @@ class MainActivity : FragmentActivity() {
                                                         )
                                                     }
                                                 }
+                                            }
+                                            if (currentRoute == Screens.Home.route) {
+                                                // NABEAT 1.2.0 (Resona header): history, search, account avatar.
+                                                if (showHistoryButton) {
+                                                    IconButton(onClick = { navController.navigate("history") }) {
+                                                        Icon(
+                                                            painter = painterResource(R.drawable.history),
+                                                            contentDescription = stringResource(R.string.history),
+                                                        )
+                                                    }
+                                                }
+                                                IconButton(onClick = {
+                                                    navController.navigate(Screens.Search.route) {
+                                                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                                        launchSingleTop = true
+                                                        restoreState = true
+                                                    }
+                                                }) {
+                                                    Icon(
+                                                        painter = painterResource(R.drawable.search),
+                                                        contentDescription = stringResource(R.string.search),
+                                                    )
+                                                }
+                                                NabeatAvatar(
+                                                    name = homeAccountName,
+                                                    imageUrl = homeAccountImageUrl.takeIf { homeIsLoggedIn },
+                                                    size = 36.dp,
+                                                    onClick = { showAccountSheet = true },
+                                                    modifier = Modifier.padding(start = 4.dp, end = 12.dp),
+                                                )
                                             }
                                             if (showHistoryButton && currentRoute != Screens.Home.route) {
                                                 IconButton(onClick = { navController.navigate("history") }) {
@@ -1778,6 +1817,29 @@ class MainActivity : FragmentActivity() {
                         BottomSheetPage(
                             state = LocalBottomSheetPageState.current,
                             modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
+
+                    if (showAccountSheet) {
+                        NabeatAccountSheet(
+                            accountName = homeAccountName,
+                            accountImageUrl = homeAccountImageUrl,
+                            isLoggedIn = homeIsLoggedIn,
+                            updateAvailable = latestVersionName != BuildConfig.BASE_VERSION_NAME,
+                            onDismiss = { showAccountSheet = false },
+                            onManageAccount = {
+                                showAccountSheet = false
+                                showAccountDialog = true
+                            },
+                            onConnect = {
+                                showAccountSheet = false
+                                navController.navigate("login") { launchSingleTop = true }
+                            },
+                            onNavigate = { route ->
+                                showAccountSheet = false
+                                if (playerBottomSheetState.isExpanded) playerBottomSheetState.collapseSoft()
+                                navController.navigate(route) { launchSingleTop = true }
+                            },
                         )
                     }
 

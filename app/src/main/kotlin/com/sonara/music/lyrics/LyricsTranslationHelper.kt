@@ -13,6 +13,8 @@ import com.sonara.music.api.DeepLService
 import com.sonara.music.api.GoogleTranslateService
 import com.sonara.music.api.OpenRouterService
 import com.sonara.music.api.OpenRouterStreamingService
+import com.sonara.music.constants.KieApiKey
+import com.sonara.music.utils.dataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -192,12 +194,22 @@ object LyricsTranslationHelper {
         translationJob =
             scope.launch(Dispatchers.IO) {
                 try {
-                    // Validate inputs
-                    val effectiveApiKey = if (provider == "DeepL") deeplApiKey else apiKey
-                    if (effectiveApiKey.isBlank() && !TranslationDefaults.isKeyless(provider)) {
-                        _status.value = TranslationStatus.Error(context.getString(com.sonara.music.R.string.ai_error_api_key_required))
-                        return@launch
+                    // NABEAT 1.2.0: resolve the translator AI-first (OpenRouter / KIE.ai key → natural LLM
+                    // translation), falling back to DeepL, then keyless Google. Never blocks on a missing key.
+                    val kieApiKey = try {
+                        context.dataStore.data.first()[KieApiKey].orEmpty()
+                    } catch (e: Exception) {
+                        ""
                     }
+                    val resolved = TranslationDefaults.resolve(
+                        provider = provider,
+                        apiKey = apiKey,
+                        baseUrl = baseUrl,
+                        model = model,
+                        deeplApiKey = deeplApiKey,
+                        kieApiKey = kieApiKey,
+                    )
+                    Timber.d("Lyrics translator: ${resolved.label}")
 
                     if (lyrics.isEmpty()) {
                         _status.value = TranslationStatus.Error(context.getString(com.sonara.music.R.string.ai_error_no_lyrics))
@@ -275,94 +287,49 @@ object LyricsTranslationHelper {
                             }
                             ?: targetLanguage
 
+                    // NABEAT 1.2.0: Google gtx (whole song per request) for everyone by default; the user's own
+                    // AI key (OpenRouter / KIE.ai / DeepL / Custom) when set, silently falling back to Google.
+                    val googleFallback: suspend () -> Result<List<String>> = {
+                        GoogleTranslateService.translate(text = fullText, targetLanguage = targetLanguage)
+                    }
                     val result =
-                        if (TranslationDefaults.isKeyless(provider)) {
-                            Timber.d("Using keyless Google Translate for lyrics")
-                            GoogleTranslateService.translate(
-                                text = fullText,
-                                targetLanguage = targetLanguage,
-                            )
-                        } else if (provider == "DeepL") {
-                            Timber.d("Using DeepL for translation")
-                            // DeepL only supports translation mode
-                            DeepLService.translate(
-                                text = fullText,
-                                targetLanguage = targetLanguage,
-                                apiKey = deeplApiKey,
-                                formality = deeplFormality,
-                            )
-                        } else if (useStreaming && provider != "Custom") {
-                            Timber.d("Using streaming for translation with provider: $provider")
-                            // Use streaming for supported providers
-                            var translatedLines: List<String>? = null
-                            var hasError = false
-                            var errorMessage = ""
-                            val contentAccumulator = StringBuilder()
-
-                            OpenRouterStreamingService
-                                .streamTranslation(
+                        when (resolved.provider) {
+                            TranslationDefaults.PROVIDER_GOOGLE -> {
+                                Timber.d("Using keyless Google Translate for lyrics")
+                                googleFallback()
+                            }
+                            TranslationDefaults.PROVIDER_DEEPL -> {
+                                // DeepL only supports translation mode
+                                DeepLService.translate(
+                                    text = fullText,
+                                    targetLanguage = targetLanguage,
+                                    apiKey = resolved.apiKey,
+                                    formality = deeplFormality,
+                                ).recoverCatching { error ->
+                                    Timber.w(error, "DeepL failed, falling back to Google")
+                                    googleFallback().getOrThrow()
+                                }
+                            }
+                            else -> {
+                                // One non-streaming request for the whole song, so the model sees the
+                                // full context (streamed partial JSON flickered into the lyrics view).
+                                val aiResult = OpenRouterService.translate(
                                     text = fullText,
                                     targetLanguage = fullLanguageName,
-                                    apiKey = apiKey,
-                                    baseUrl = baseUrl,
-                                    model = model,
+                                    apiKey = resolved.apiKey,
+                                    baseUrl = resolved.baseUrl,
+                                    model = resolved.model,
                                     mode = mode,
+                                    maxRetries = 2,
                                     customSystemPrompt = systemPrompt,
-                                ).collect { chunk ->
-                                    Timber.v("Received streaming chunk: $chunk")
-                                    when (chunk) {
-                                        is OpenRouterStreamingService.StreamChunk.Content -> {
-                                            // Accumulate content for progressive parsing
-                                            contentAccumulator.append(chunk.text)
-
-                                            // Try to parse partial content and update UI progressively
-                                            val partialContent = contentAccumulator.toString()
-                                            val partialResult = tryParsePartialTranslation(partialContent, nonEmptyEntries.size)
-                                            if (partialResult.isNotEmpty()) {
-                                                // Update lyrics with partial translations as they become available
-                                                partialResult.forEachIndexed { idx, translation ->
-                                                    if (idx < nonEmptyEntries.size && translation.isNotBlank()) {
-                                                        val originalIndex = nonEmptyEntries[idx].first
-                                                        lyrics[originalIndex].translatedTextFlow.value = translation
-                                                    }
-                                                }
-                                                _status.value = TranslationStatus.Translating
-                                            }
-                                        }
-
-                                        is OpenRouterStreamingService.StreamChunk.Complete -> {
-                                            Timber.d("Streaming complete with ${chunk.translatedLines.size} lines")
-                                            translatedLines = chunk.translatedLines
-                                        }
-
-                                        is OpenRouterStreamingService.StreamChunk.Error -> {
-                                            Timber.e("Streaming error: ${chunk.message}")
-                                            hasError = true
-                                            errorMessage = chunk.message
-                                        }
-                                    }
+                                )
+                                if (aiResult.isFailure && mode != "Romanized" && mode != "Transcribed") {
+                                    Timber.w(aiResult.exceptionOrNull(), "AI translation failed, falling back to Google")
+                                    googleFallback()
+                                } else {
+                                    aiResult
                                 }
-
-                            Timber.d("Streaming collection complete. hasError=$hasError, translatedLines=${translatedLines?.size}")
-                            if (hasError) {
-                                Result.failure(Exception(errorMessage))
-                            } else if (translatedLines != null) {
-                                Result.success(translatedLines)
-                            } else {
-                                Result.failure(Exception("No translation received"))
                             }
-                        } else {
-                            Timber.d("Using non-streaming for translation")
-                            // Use non-streaming for Custom provider or when streaming is disabled
-                            OpenRouterService.translate(
-                                text = fullText,
-                                targetLanguage = fullLanguageName,
-                                apiKey = apiKey,
-                                baseUrl = baseUrl,
-                                model = model,
-                                mode = mode,
-                                customSystemPrompt = systemPrompt,
-                            )
                         }
 
                     result

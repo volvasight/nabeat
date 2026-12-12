@@ -43,9 +43,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -383,46 +385,30 @@ private fun NewMiniPlayer(
                     }
                 },
     ) {
+        // NABEAT 1.2.0: Resona-style mini player. A flat rounded rectangle above the bottom bar:
+        // artwork, title/artist, play/pause and next, with a thin progress line along the bottom.
         val interactionSource = remember { MutableInteractionSource() }
-        val miniPlayerCornerRadius = if (liquidGlassEnabled) 22.dp else 16.dp
-        val miniPlayerShape = RoundedCornerShape(miniPlayerCornerRadius)
-        RegaLiquidGlass(
+        val miniPlayerShape = RoundedCornerShape(14.dp)
+        val flatBackground = when (miniPlayerBackground) {
+            MiniPlayerBackgroundStyle.DEFAULT ->
+                if (pureBlack && isSystemInDarkTheme()) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
+            else -> backgroundColor
+        }
+        Box(
             modifier =
                 Modifier
-                    .padding(horizontal = 22.dp, vertical = 6.dp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
                     .then(if (isTabletLandscape) Modifier.width(520.dp).align(Alignment.Center) else Modifier.fillMaxWidth())
-                    .height(66.dp)
-                    .shadow(
-                        elevation = 14.dp,
-                        shape = miniPlayerShape,
-                        clip = false,
-                        ambientColor = Color.Black.copy(alpha = 0.45f),
-                        spotColor = Color.Black.copy(alpha = 0.45f),
-                    )
-                    .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) },
-            shape = miniPlayerShape,
-            borderColor = if (liquidGlassEnabled) {
-                Color.White.copy(alpha = if (useDarkTheme) 0.28f else 0.62f)
-            } else {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
-            },
-            style = RegaGlassStyle.preset(
-                material = if (liquidGlassEnabled) RegaGlassMaterial.Clear else RegaGlassMaterial.Thin,
-                tint = backgroundColor,
-                borderRadius = miniPlayerCornerRadius,
-                elevation = 0.dp,
-            ),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
+                    .height(64.dp)
+                    .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
+                    .clip(miniPlayerShape)
+                    .background(flatBackground)
                     .clickable(
                         interactionSource = interactionSource,
                         indication = LocalIndication.current,
-                        onClick = onClick
+                        onClick = onClick,
                     ),
-            ) {
+        ) {
             when (miniPlayerBackground) {
                 MiniPlayerBackgroundStyle.BLUR -> {
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
@@ -431,9 +417,6 @@ private fun NewMiniPlayer(
                                 model = url,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-                                    androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) },
-                                ),
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .blur(60.dp),
@@ -447,45 +430,29 @@ private fun NewMiniPlayer(
                     }
                 }
                 MiniPlayerBackgroundStyle.GRADIENT -> {
-                    val colors = if (gradientColors.isNotEmpty()) gradientColors
-                    else listOf(
-                        LocalRegaColors.current.glassTint,
-                        LocalRegaColors.current.glassTint,
-                    )
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.horizontalGradient(colors)
-                            )
-                            .background(Color.Black.copy(alpha = 0.15f)),
-                    )
+                    if (gradientColors.isNotEmpty()) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(Brush.horizontalGradient(gradientColors))
+                                .background(Color.Black.copy(alpha = 0.15f)),
+                        )
+                    }
                 }
                 else -> {}
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 4.dp),
             ) {
-                NewMiniPlayerPlayButton(
-                    progressState = progressState,
-                    playbackState = playbackState,
-                    isCasting = isCasting,
-                    castHandler = castHandler,
-                    playerConnection = playerConnection,
-                    mediaMetadata = mediaMetadata,
-                    primaryColor = primaryColor,
-                    outlineColor = outlineColor,
-                    listenTogetherManager = listenTogetherManager,
-                )
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                AnimatedWaveform(
-                    isPlaying = playbackState == Player.STATE_READY,
-                    color = onSurfaceColor,
-                    barCount = 4,
-                    modifier = Modifier.size(width = 14.dp, height = 16.dp),
+                AsyncImage(
+                    model = mediaMetadata?.thumbnailUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -497,42 +464,39 @@ private fun NewMiniPlayer(
                     modifier = Modifier.weight(1f),
                 )
 
-                Spacer(modifier = Modifier.width(12.dp))
-
                 if (isCasting) {
                     Icon(
                         painter = painterResource(R.drawable.cast_connected),
                         contentDescription = "Casting",
                         tint = primaryColor,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                }
-
-                mediaMetadata?.artists?.firstOrNull()?.id?.let { artistId ->
-                    SubscribeButton(
-                        artistId = artistId,
-                        metadata = mediaMetadata!!,
-                        primaryColor = primaryColor,
-                        outlineColor = outlineColor,
-                        onSurfaceColor = onSurfaceColor,
+                        modifier = Modifier.padding(horizontal = 6.dp).size(20.dp),
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
-
-                mediaMetadata?.let { FavoriteButton(
-                    songId = it.id,
-                    errorColor = errorColor,
-                    outlineColor = outlineColor,
-                    onSurfaceColor = onSurfaceColor,
-                )
+                CompositionLocalProvider(LocalContentColor provides onSurfaceColor) {
+                    LegacyPlayPauseButton(
+                        playbackState = playbackState,
+                        isCasting = isCasting,
+                        castHandler = castHandler,
+                        playerConnection = playerConnection,
+                        listenTogetherManager = listenTogetherManager,
+                    )
+                    IconButton(
+                        enabled = canSkipNext && !isListenTogetherGuest,
+                        onClick = { playerConnection.player.seekToNext() },
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.skip_next),
+                            contentDescription = null,
+                        )
+                    }
                 }
             }
 
             Box(
                 modifier =
                     Modifier
+                        .padding(horizontal = 12.dp)
                         .fillMaxWidth()
                         .height(2.dp)
                         .align(Alignment.BottomCenter)
@@ -542,7 +506,6 @@ private fun NewMiniPlayer(
                             drawRect(primaryColor, size = Size(size.width * progress, size.height))
                         },
             )
-        }
         }
     }
 }

@@ -114,7 +114,7 @@ fun LyricsMenu(
     var respectAgentPositioning by rememberPreference(RespectAgentPositioningKey, true)
     var showIntervalIndicator by rememberPreference(ShowIntervalIndicatorKey, true)
 
-    val hasApiKey = com.sonara.music.lyrics.TranslationDefaults.isKeyless(aiProvider) ||
+    val hasApiKey = true || // NABEAT 1.2.0: keyless Google is always the fallback
         (if (aiProvider == "DeepL") deeplApiKey.isNotBlank() else openRouterApiKey.isNotBlank())
     
     // Observe the authoritative translation-active state from the singleton; this persists

@@ -300,6 +300,10 @@ fun SettingsScreen(
                 ),
             )
 
+            // NABEAT 1.2.0: optional own API key for natural AI translation (Google stays the default).
+            Spacer(modifier = Modifier.height(14.dp))
+            NabeatOwnApiTranslationGroup()
+
             Spacer(modifier = Modifier.height(14.dp))
 
             Material3SettingsGroup(

@@ -1025,14 +1025,7 @@ fun BottomSheetPlayer(
             // NABEAT (Resona layout): accent line + title/artist on the left, heart on the right.
             // Hidden in lyrics mode, where the header row already shows the track.
             if (!lyricsMode) {
-            NowPlayingAccentLine(
-                textColor = TextBackgroundColor,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = controlsHorizontalPadding)
-                    .padding(bottom = if (compactMode) 6.dp else 10.dp),
-            )
-
+            // NABEAT 1.2.0: accent line removed (Resona keeps the title area clean).
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1200,17 +1193,9 @@ fun BottomSheetPlayer(
                             enabled = !isListenTogetherGuest,
                             size = if (compactMode) 36.dp else 42.dp,
                             shape = CircleShape,
-                            containerColor = when {
-                                shuffleModeEnabled -> TextBackgroundColor.copy(alpha = 0.14f)
-                                liquidGlassEnabled -> TextBackgroundColor.copy(alpha = 0.06f)
-                                else -> Color.Transparent
-                            },
-                            borderColor = when {
-                                shuffleModeEnabled -> TextBackgroundColor.copy(alpha = 0.35f)
-                                liquidGlassEnabled -> TextBackgroundColor.copy(alpha = 0.16f)
-                                else -> Color.Transparent
-                            },
-                            contentColor = TextBackgroundColor,
+                            containerColor = Color.Transparent, // NABEAT 1.2.0: plain icon like Resona
+                            borderColor = Color.Transparent, // NABEAT 1.2.0: plain icon like Resona
+                            contentColor = if (shuffleModeEnabled) NabeatTokens.accent() else TextBackgroundColor,
                             contentDescription = stringResource(R.string.shuffle),
                         ) {
                             Icon(
@@ -1294,17 +1279,9 @@ fun BottomSheetPlayer(
                             enabled = !isListenTogetherGuest,
                             size = if (compactMode) 36.dp else 42.dp,
                             shape = CircleShape,
-                            containerColor = when {
-                                repeatMode != Player.REPEAT_MODE_OFF -> TextBackgroundColor.copy(alpha = 0.14f)
-                                liquidGlassEnabled -> TextBackgroundColor.copy(alpha = 0.06f)
-                                else -> Color.Transparent
-                            },
-                            borderColor = when {
-                                repeatMode != Player.REPEAT_MODE_OFF -> TextBackgroundColor.copy(alpha = 0.35f)
-                                liquidGlassEnabled -> TextBackgroundColor.copy(alpha = 0.16f)
-                                else -> Color.Transparent
-                            },
-                            contentColor = TextBackgroundColor,
+                            containerColor = Color.Transparent, // NABEAT 1.2.0: plain icon like Resona
+                            borderColor = Color.Transparent, // NABEAT 1.2.0: plain icon like Resona
+                            contentColor = if (repeatMode != Player.REPEAT_MODE_OFF) NabeatTokens.accent() else TextBackgroundColor,
                             contentDescription = stringResource(
                                 when (repeatMode) {
                                     Player.REPEAT_MODE_ONE -> R.string.repeat_mode_one
@@ -1350,23 +1327,8 @@ fun BottomSheetPlayer(
                         modifier = Modifier.padding(horizontal = controlsHorizontalPadding),
                     )
 
-                    if (!lyricsMode) {
-                    Spacer(Modifier.height(if (compactMode) 10.dp else 14.dp))
-
-                    LiveLyricsStrip(
-                        lyricsEntity = currentLyrics,
-                        currentSong = currentSong,
-                        songId = mediaMetadata.id,
-                        playerConnection = playerConnection,
-                        sliderPositionProvider = { sliderPosition },
-                        textColor = TextBackgroundColor,
-                        isExpanded = (state.isExpanded || state.progress > 0.25f) && viewMode == NowPlayingViewMode.MAIN,
-                        isLoading = isFetchingLyrics,
-                        compactMode = compactMode,
-                        onOpenLyrics = { viewMode = NowPlayingViewMode.LYRICS },
-                        modifier = Modifier.padding(horizontal = controlsHorizontalPadding),
-                    )
-                    }
+                    // NABEAT 1.2.0: dashed live-lyrics strip and "lyrics preview" card removed;
+                    // lyrics stay one tap away in the Lyrics tab above.
                 }
             }
         }
@@ -1522,8 +1484,9 @@ fun BottomSheetPlayer(
                             else -> {
                                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                                     val isCompactHeight = maxHeight < 660.dp
-                                    val coverSize = (maxWidth - 48.dp)
-                                        .coerceAtMost(if (isCompactHeight) 240.dp else 320.dp)
+                                    // NABEAT 1.2.0: near full-width artwork like Resona.
+                                    val coverSize = (maxWidth - 32.dp)
+                                        .coerceAtMost(if (isCompactHeight) 280.dp else 420.dp)
                                         .coerceAtLeast(160.dp)
                                     val videoIdealHeight =
                                         (((maxWidth - 48.dp) * 9f / 16f) + 20.dp).coerceIn(170.dp, coverSize)
@@ -1741,45 +1704,8 @@ private fun PlayerTopBar(
                 .weight(1f)
                 .padding(horizontal = 12.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                AnimatedWaveform(
-                    isPlaying = isPlaying,
-                    color = textColor,
-                    barCount = 3,
-                    barWidth = 1.5.dp,
-                    barGap = 2.dp,
-                    minBarHeight = 2.dp,
-                    maxBarHeight = 10.dp,
-                    modifier = Modifier.size(width = 10.dp, height = 10.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.now_playing).uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
-                    color = textColor.copy(alpha = 0.56f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            if (!subtitle.isNullOrBlank()) {
-                Spacer(Modifier.height(1.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = textColor.copy(alpha = 0.85f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 2500, velocity = 24.dp),
-                )
-            }
-
+            // NABEAT 1.2.0: no "NOW PLAYING / <mix>" header (Resona top bar is just icons).
             if (sleepTimerRemainingMs != null) {
-                Spacer(Modifier.height(3.dp))
                 val sleepPillShape = resolveLiquidGlassShape(RegaPillShape, LocalLiquidGlassEnabled.current)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1882,52 +1808,7 @@ private fun PlayerDockButton(
         label = "dockTint",
     )
 
-    if (liquidGlassEnabled) {
-        RegaLiquidGlass(
-            modifier = Modifier
-                .minimumInteractiveComponentSize()
-                .size(size)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                },
-            shape = CircleShape,
-            borderColor = if (active) activeColor.copy(alpha = 0.42f) else contentColor.copy(alpha = 0.16f),
-            style = RegaGlassStyle.preset(
-                material = if (active) RegaGlassMaterial.Thin else RegaGlassMaterial.Clear,
-                tint = if (active) activeColor.copy(alpha = 0.16f) else contentColor.copy(alpha = 0.06f),
-                borderRadius = size / 2,
-                elevation = 0.dp,
-            ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(CircleShape)
-                    .clickable(
-                        enabled = enabled,
-                        role = Role.Button,
-                        interactionSource = interactionSource,
-                        indication = ripple(bounded = true, radius = size / 2),
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            onClick()
-                        },
-                    )
-                    .semantics { this.contentDescription = contentDescription },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painter,
-                    contentDescription = null,
-                    tint = resolvedTint,
-                    modifier = Modifier.size(21.dp),
-                )
-            }
-        }
-        return
-    }
+    // NABEAT 1.2.0: plain icon button (no glass circle), active state shown by the accent tint.
 
     Box(
         modifier = Modifier
@@ -1951,16 +1832,6 @@ private fun PlayerDockButton(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        if (indicatorAlpha > 0f) {
-            Box(
-                modifier = Modifier
-                    .size(size - 6.dp)
-                    .graphicsLayer { alpha = indicatorAlpha }
-                    .clip(CircleShape)
-                    .background(activeColor.copy(alpha = 0.16f))
-                    .border(0.75.dp, activeColor.copy(alpha = 0.28f), CircleShape),
-            )
-        }
         Icon(
             painter = painter,
             contentDescription = null,

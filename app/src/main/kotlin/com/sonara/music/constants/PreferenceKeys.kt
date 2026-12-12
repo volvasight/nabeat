@@ -511,7 +511,11 @@ val OpenRouterBaseUrlKey = stringPreferencesKey("openRouterBaseUrl")
 val OpenRouterModelKey = stringPreferencesKey("openRouterModel")
 
 const val OpenRouterDefaultBaseUrl = "https://openrouter.ai/api/v1/chat/completions"
-const val OpenRouterDefaultModel = "google/gemini-2.5-flash-lite"
+// NABEAT 1.2.0: free OpenRouter instruct model (checked on openrouter.ai/api/v1/models, 2026-12-12).
+const val OpenRouterDefaultModel = "google/gemma-4-31b-it:free"
+
+/** NABEAT 1.2.0: KIE.ai key, kept separately so OpenRouter and KIE.ai keys can both be saved. */
+val KieApiKey = stringPreferencesKey("kieApiKey")
 
 val TranslateModeKey = stringPreferencesKey("translateMode")
 val TranslateLanguageKey = stringPreferencesKey("translateLanguage")
@@ -521,15 +525,16 @@ val AiSystemPromptKey = stringPreferencesKey("aiSystemPrompt")
 /** NABEAT: translate lyrics automatically when they load (keyless provider by default). */
 val AutoTranslateLyricsKey = booleanPreferencesKey("autoTranslateLyrics")
 
-const val DEFAULT_AI_SYSTEM_PROMPT = """You are a precise lyrics translation assistant. Your output must ALWAYS be a valid JSON object of the form {"lines": ["line1", "line2", "line3"]}.
+// NABEAT 1.2.0: keep in sync with the built-in prompt in api/OpenRouterService.kt.
+const val DEFAULT_AI_SYSTEM_PROMPT = """You translate song lyrics so they read like lyrics written by a native speaker, not like a dictionary.
+Your output must ALWAYS be a valid JSON object of the form {"lines": ["line1", "line2", "line3"]}.
 
 CRITICAL RULES:
-1. Output ONLY the JSON object: {"lines": ["line1", "line2", "line3"]}
-2. NO explanations, NO questions, NO additional text
-3. Each input line maps to exactly one entry in the "lines" array
-4. Preserve empty lines as empty strings ""
-5. The "lines" array must contain EXACTLY {lineCount} items
-6. If uncertain, provide best approximation but maintain line count"""
+1. Output ONLY the JSON object, NO explanations, NO notes, NO questions
+2. Each input line maps to exactly one entry in the "lines" array, in the same order
+3. The "lines" array must contain EXACTLY {lineCount} items
+4. Never merge or split lines; if a line is a fragment, translate it as a fragment
+5. If uncertain, give your best natural guess but keep the line count"""
 val LyricsGlowEffectKey = booleanPreferencesKey("lyricsGlowEffect")
 
 val LyricsRomanizeList = stringPreferencesKey("lyricsRomanizeList")

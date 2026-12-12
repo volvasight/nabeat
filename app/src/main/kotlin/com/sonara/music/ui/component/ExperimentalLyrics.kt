@@ -274,7 +274,7 @@ fun ExperimentalLyrics(
     ) {
         LyricsTranslationHelper.manualTrigger.collectLatest {
             val effectiveApiKey = if (aiProvider == "DeepL") deeplApiKey else openRouterApiKey
-            val canTranslate = effectiveApiKey.isNotBlank() || TranslationDefaults.isKeyless(aiProvider)
+            val canTranslate = true // NABEAT 1.2.0: keyless Google is always the fallback
             if (showLyrics && lines.isNotEmpty() && canTranslate) {
                 LyricsTranslationHelper.translateLyrics(
                     lyrics = lines,
@@ -306,7 +306,6 @@ fun ExperimentalLyrics(
         if (!autoTranslateLyrics || !showLyrics || lines.isEmpty() || entity == null) return@LaunchedEffect
         if (entity.lyrics == LYRICS_NOT_FOUND) return@LaunchedEffect
         val effectiveApiKey = if (aiProvider == "DeepL") deeplApiKey else openRouterApiKey
-        if (effectiveApiKey.isBlank() && !TranslationDefaults.isKeyless(aiProvider)) return@LaunchedEffect
         val storedForLanguage = entity.translatedLyrics.isNotBlank() && entity.translationLanguage == translateLanguage
         if (storedForLanguage) return@LaunchedEffect
         delay(600L) // let loadTranslationsFromDatabase / cache fill first

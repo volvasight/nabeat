@@ -23,7 +23,9 @@ import java.util.concurrent.TimeUnit
 
 object GoogleTranslateService {
     private const val ENDPOINT = "https://translate.googleapis.com/translate_a/single"
-    private const val MAX_BATCH_CHARS = 1200
+    // NABEAT 1.2.0: big enough for a whole song in one request (gtx accepts ~5000 chars via POST),
+    // so Google sees the surrounding lines instead of translating each line in isolation.
+    private const val MAX_BATCH_CHARS = 4500
     private const val MARKER_PREFIX = "__NABEAT_LINE_"
     private const val MARKER_SUFFIX = "__"
 
@@ -61,7 +63,7 @@ object GoogleTranslateService {
                 if (line.isBlank()) return@forEachIndexed
                 if (batchChars + line.length > MAX_BATCH_CHARS) flush()
                 batch += index
-                batchChars += line.length + MARKER_PREFIX.length + 8
+                batchChars += line.length + 1
             }
             flush()
             output
@@ -84,10 +86,15 @@ object GoogleTranslateService {
 
     private fun translateBatch(batch: List<String>, target: String): List<String> {
         if (batch.size == 1) return listOf(requestTranslation(batch[0], target).trim())
+        // 1) Whole block with plain newlines: best context, and gtx keeps one output line per input line.
+        val plain = requestTranslation(batch.joinToString("\n"), target).trimEnd('\n')
+        val plainLines = plain.split("\n")
+        if (plainLines.size == batch.size) return plainLines.map { it.trim() }
+        // 2) Line markers, 3) one request per line.
         val joined = batch.mapIndexed { i, line -> "$MARKER_PREFIX$i$MARKER_SUFFIX\n$line" }
             .joinToString("\n")
-        val translated = requestTranslation(joined, target)
-        return splitByMarkers(translated, batch.size)
+        val translated = runCatching { requestTranslation(joined, target) }.getOrNull()
+        return translated?.let { splitByMarkers(it, batch.size) }
             ?: batch.map { requestTranslation(it, target).trim() } // fallback: one request per line
     }
 

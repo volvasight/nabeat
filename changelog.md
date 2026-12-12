@@ -1,3 +1,19 @@
+---v1.2.0
+# NABEAT 1.2.0
+
+Simpler Resona-style navigation, player and account menu, plus more natural lyrics translation with your own API key
+
+## Highlights
+- Navigation: a flat bottom bar docked at the bottom with Home · Browse · Library (the selected tab shows its icon in a small filled pill with the label under it); the floating capsule bar is gone
+- Profile moved to an avatar at the top right of Home, next to History and Search; tapping it opens a simple account menu (manage/connect account, History, Stats, Equalizer, Mood & genres, Settings, About with the update badge)
+- Mini player: flat rounded card above the bottom bar with artwork, title/artist, play/pause and next, and a thin progress line; the person/heart buttons and waveform are gone (swipe to skip still works)
+- Player: no "Now playing" header, no accent line, no live-lyrics strip or "Lyrics preview" card; plain chevron and ⋮ at the top; shuffle, previous, next, repeat and heart are plain icons (accent when on) and only play stays a filled circle; bigger, near full-width artwork
+- Lyrics screen: plain header icons (sync offset is tinted instead of circled)
+- Lyrics translation: Google (free) stays the default for everyone and now translates the whole song in one request, so lines keep their context
+- New Settings › Lyrics section "Better translation (use your own API)": pick OpenRouter, KIE.ai, DeepL or a custom endpoint, paste your key, pick a model and tap Test to see a sample line; when a key is set the AI translates the whole song in one go with a natural, casual prompt, and quietly falls back to Google if it fails
+- KIE.ai preset (gemini-4-hydrogen-openai, gemini-3.1-pro, gpt-5-2 or a custom id) with its own key slot; OpenRouter now defaults to a free model (google/gemma-4-31b-it:free)
+- Fixed dark cards with almost invisible text on the old profile and mood screens (cards now use the theme colours)
+
 ---v1.1.0
 # NABEAT 1.1.0
 

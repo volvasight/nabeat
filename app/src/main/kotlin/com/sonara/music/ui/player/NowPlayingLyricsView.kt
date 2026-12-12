@@ -219,9 +219,9 @@ internal fun NowPlayingLyricsView(
             RegaIconButton(
                 onClick = { showOffsetBar = !showOffsetBar },
                 size = 40.dp,
-                containerColor = if (showOffsetBar) textColor.copy(alpha = 0.14f) else Color.Transparent,
+                containerColor = Color.Transparent, // NABEAT 1.2.0: plain icon, accent tint when open
                 borderColor = Color.Transparent,
-                contentColor = textColor,
+                contentColor = if (showOffsetBar) MaterialTheme.colorScheme.primary else textColor,
                 contentDescription = stringResource(R.string.lyrics_offset),
             ) {
                 Icon(

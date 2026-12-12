@@ -997,4 +997,24 @@
     <string name="credits_fork_of_sonara">NABEAT adalah fork dari SONARA karya Arkrega (GPL-3.0)</string>
     <string name="nabeat_clay_theme">Tema Clay</string>
     <string name="nabeat_clay_theme_desc">Tampilan clay pastel lembut. Matikan untuk memakai mode terang atau gelap.</string>
+    <!-- NABEAT 1.2.0: terjemahan -->
+    <string name="nabeat_translator_active">Penerjemah aktif</string>
+    <string name="nabeat_translator_active_value">Aktif: %1$s</string>
+    <string name="nabeat_translator_hint">Pasang kunci OpenRouter gratis untuk terjemahan lebih natural</string>
+    <string name="nabeat_translator_ai_desc">Terjemahan AI yang natural dan enak dinyanyikan. Kalau gagal, pakai Google.</string>
+    <string name="nabeat_ai_kie_api_key">Kunci API KIE.ai</string>
+    <string name="nabeat_ai_provider_kie_help">Model kompatibel OpenAI (Gemini, GPT). Ambil kunci di https://kie.ai</string>
+    <string name="nabeat_own_api_title">Terjemahan lebih bagus (pakai API sendiri)</string>
+    <string name="nabeat_own_api_provider">Penerjemah</string>
+    <string name="nabeat_own_api_google_free">Google (gratis)</string>
+    <string name="nabeat_own_api_key">Kunci API</string>
+    <string name="nabeat_own_api_key_paste">Tempel kunci API kamu</string>
+    <string name="nabeat_own_api_no_key">Kunci belum diisi. Tempel kunci API dulu.</string>
+    <string name="nabeat_own_api_test">Tes</string>
+    <string name="nabeat_own_api_testing">Mengetes…</string>
+    <string name="nabeat_own_api_test_desc">Terjemahkan satu baris contoh dengan pengaturan ini</string>
+    <string name="nabeat_own_api_test_ok">Berhasil</string>
+    <string name="nabeat_own_api_test_failed">Gagal</string>
+    <string name="nabeat_own_api_help_title">Ambil kunci</string>
+    <string name="nabeat_own_api_help">OpenRouter: openrouter.ai/keys (ada model gratis). KIE.ai: kie.ai. Kunci cuma disimpan di HP ini. Kalau AI gagal, lagu pakai Google.</string>
 </resources>

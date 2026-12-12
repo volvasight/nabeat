@@ -130,11 +130,15 @@ fun SonaraHairline(
     )
 }
 
-/** Flat surface with a 1px border and a soft top highlight. */
+/**
+ * Flat surface with a 1px border. NABEAT: colours now follow the active theme
+ * (the old hardcoded near-black panel made text unreadable on light/Clay themes).
+ */
+@Composable
 fun Modifier.sonaraPanel(
     shape: Shape = RoundedCornerShape(10.dp),
-    color: Color = Color(0xFF101113),
-    borderColor: Color = Color(0x24FFFFFF),
+    color: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
 ): Modifier = this
     .background(color, shape)
     .border(1.dp, borderColor, shape)
