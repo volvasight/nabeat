@@ -110,9 +110,11 @@ private data class CommunityLink(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private val leadDeveloper = Contributor(
-    name = "volvasight",
+    name = "Abah_wae",
     roleRes = R.string.credits_lead_developer,
     githubHandle = "volvasight",
+    // No GitHub avatar for Abah_wae: empty URL falls back to the NABEAT mark.
+    avatarUrl = "",
     polygon = MaterialShapes.Cookie9Sided,
     favoriteSongVideoId = null
 )
@@ -357,16 +359,16 @@ fun AboutScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     FilledTonalButton(
-                        onClick = { uriHandler.openUri("https://github.com/volvasight/nabeat") },
+                        onClick = { uriHandler.openUri("https://www.instagram.com/abah_wae") },
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Icon(painterResource(R.drawable.language), contentDescription = null)
+                        Icon(painterResource(R.drawable.instagram), contentDescription = "Instagram")
                     }
                     FilledTonalButton(
-                        onClick = { uriHandler.openUri(leadDeveloper.githubUrl) },
+                        onClick = { uriHandler.openUri("https://www.threads.net/@abah_wae") },
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Icon(painterResource(R.drawable.github), contentDescription = null)
+                        Icon(painterResource(R.drawable.threads), contentDescription = "Threads")
                     }
                 }
 
