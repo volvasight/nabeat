@@ -406,7 +406,7 @@ private fun NewMiniPlayer(
                     .then(if (isTabletLandscape) Modifier.width(520.dp).align(Alignment.Center) else Modifier.fillMaxWidth())
                     .height(64.dp)
                     .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
-                    .then(if (clayMini) Modifier.clay(miniPlayerShape, color = flatBackground, elevation = 6.dp) else Modifier)
+                    .then(if (clayMini) Modifier.clay(miniPlayerShape, color = flatBackground, elevation = 8.dp) else Modifier)
                     .clip(miniPlayerShape)
                     .background(if (clayMini) Color.Transparent else flatBackground)
                     .clickable(

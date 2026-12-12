@@ -5,6 +5,7 @@
 
 package com.sonara.music
 
+import com.sonara.music.ui.theme.nabeatRaisedIcon
 import com.sonara.music.ui.theme.rememberNabeatStyle
 import android.Manifest
 import android.annotation.SuppressLint
@@ -1446,14 +1447,14 @@ class MainActivity : FragmentActivity() {
                                             if (currentRoute == Screens.Home.route) {
                                                 // NABEAT 1.2.0 (Resona header): history, search, account avatar.
                                                 if (showHistoryButton) {
-                                                    IconButton(onClick = { navController.navigate("history") }) {
+                                                    IconButton(onClick = { navController.navigate("history") }, modifier = Modifier.nabeatRaisedIcon()) {
                                                         Icon(
                                                             painter = painterResource(R.drawable.history),
                                                             contentDescription = stringResource(R.string.history),
                                                         )
                                                     }
                                                 }
-                                                IconButton(onClick = {
+                                                IconButton(modifier = Modifier.nabeatRaisedIcon(), onClick = {
                                                     navController.navigate(Screens.Search.route) {
                                                         popUpTo(navController.graph.startDestinationId) { saveState = true }
                                                         launchSingleTop = true

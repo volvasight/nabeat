@@ -138,13 +138,20 @@ private fun NabeatClayChip(
     val shape = RoundedCornerShape(14.dp * look.cornerScale)
     Box(
         modifier = Modifier
-            .padding(vertical = 8.dp)
+            .padding(vertical = 12.dp)
             .height(34.dp)
             .clay(
                 shape = shape,
-                color = if (isSelected) look.pill(index) else MaterialTheme.colorScheme.surfaceContainer,
-                elevation = if (isSelected) 4.dp else 3.dp,
-                glow = isSelected,
+                // NABEAT 1.4.0: Pastel Imut chips are each a different pastel; selected chips are
+                // debossed in Neon/Pastel and puffy coloured in the other clay themes.
+                color = when {
+                    look.id == com.sonara.music.ui.theme.NabeatThemeId.CLAY_PASTEL -> look.pill(index)
+                    isSelected && !look.neu -> look.pill(index)
+                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                elevation = if (isSelected) 5.dp else 4.dp,
+                pressed = isSelected && (look.neu || look.id == com.sonara.music.ui.theme.NabeatThemeId.CLAY_PASTEL),
+                glow = false,
             )
             .clip(shape)
             .clickable(onClick = onClick)
@@ -156,7 +163,12 @@ private fun NabeatClayChip(
             style = SonaraLabelStyle.copy(
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
             ),
-            color = if (isSelected) look.onPill else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = when {
+                look.id == com.sonara.music.ui.theme.NabeatThemeId.CLAY_PASTEL -> look.onPill
+                isSelected && look.neu -> MaterialTheme.colorScheme.primary
+                isSelected -> look.onPill
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            },
         )
     }
 }

@@ -1200,7 +1200,7 @@ fun BottomSheetPlayer(
                             modifier = Modifier.nabeatToggleWell(shuffleModeEnabled),
                             size = if (compactMode) 36.dp else 42.dp,
                             shape = CircleShape,
-                            containerColor = Color.Transparent, // NABEAT 1.2.0: plain icon like Resona
+                            containerColor = nabeatControlFill(shuffleModeEnabled), // NABEAT 1.4.0: raised 3D button in clay/neon
                             borderColor = Color.Transparent, // NABEAT 1.2.0: plain icon like Resona
                             contentColor = if (shuffleModeEnabled) NabeatTokens.accent() else TextBackgroundColor,
                             contentDescription = stringResource(R.string.shuffle),
@@ -1220,7 +1220,7 @@ fun BottomSheetPlayer(
                             enabled = canSkipPrevious && !isListenTogetherGuest,
                             size = if (compactMode) 44.dp else 56.dp,
                             shape = CircleShape,
-                            containerColor = Color.Transparent,
+                            containerColor = nabeatControlFill(false),
                             borderColor = Color.Transparent,
                             contentColor = TextBackgroundColor,
                             contentDescription = stringResource(R.string.previous),
@@ -1264,7 +1264,7 @@ fun BottomSheetPlayer(
                             enabled = canSkipNext && !isListenTogetherGuest,
                             size = if (compactMode) 44.dp else 56.dp,
                             shape = CircleShape,
-                            containerColor = Color.Transparent,
+                            containerColor = nabeatControlFill(false),
                             borderColor = Color.Transparent,
                             contentColor = TextBackgroundColor,
                             contentDescription = stringResource(R.string.next),
@@ -1287,7 +1287,7 @@ fun BottomSheetPlayer(
                             modifier = Modifier.nabeatToggleWell(repeatMode != Player.REPEAT_MODE_OFF),
                             size = if (compactMode) 36.dp else 42.dp,
                             shape = CircleShape,
-                            containerColor = Color.Transparent, // NABEAT 1.2.0: plain icon like Resona
+                            containerColor = nabeatControlFill(repeatMode != Player.REPEAT_MODE_OFF), // NABEAT 1.4.0
                             borderColor = Color.Transparent, // NABEAT 1.2.0: plain icon like Resona
                             contentColor = if (repeatMode != Player.REPEAT_MODE_OFF) NabeatTokens.accent() else TextBackgroundColor,
                             contentDescription = stringResource(
@@ -2374,15 +2374,22 @@ private fun PlayerPlaybackProgress(
 }
 
 /**
- * NABEAT 1.3.0: shuffle/repeat stay plain icons (Resona-simple); when ON, the clay themes show
- * them sitting in a small debossed well. Neon Elegan and Material keep plain icons.
+ * NABEAT 1.4.0: in the clay / neon themes the transport controls are real 3D buttons — raised
+ * when idle (the button's own glass surface becomes a raised clay surface via
+ * [nabeatControlFill]) and a debossed well when ON (shuffle/repeat). Material keeps plain icons.
  */
 @Composable
 private fun Modifier.nabeatToggleWell(active: Boolean): Modifier {
     val look = LocalNabeatStyle.current
-    return if (look.depth && !look.neu && active) {
-        this.clay(CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, elevation = 0.dp, pressed = true)
+    return if (look.depth && active) {
+        this.clay(CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, elevation = 5.dp, pressed = true)
     } else {
         this
     }
+}
+
+@Composable
+private fun nabeatControlFill(active: Boolean): Color {
+    val look = LocalNabeatStyle.current
+    return if (look.depth && !active) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent
 }

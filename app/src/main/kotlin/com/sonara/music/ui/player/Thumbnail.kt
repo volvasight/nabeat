@@ -5,6 +5,7 @@
 
 package com.sonara.music.ui.player
 
+import com.sonara.music.ui.theme.clay
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -587,11 +588,18 @@ private fun ThumbnailItem(
                 }
                 .blurToFocus(key = item.mediaId, enabled = !showVideoFrame)
                 .artworkInteraction(enabled = !showVideoFrame)
-                .shadow(
-                    elevation = 14.dp,
-                    shape = artworkShape,
-                    ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.40f),
-                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f),
+                .then(
+                    if (com.sonara.music.ui.theme.LocalNabeatStyle.current.depth) {
+                        // NABEAT 1.4.0: artwork sits on a raised clay / neu frame.
+                        Modifier.clay(artworkShape, elevation = 10.dp)
+                    } else {
+                        Modifier.shadow(
+                            elevation = 14.dp,
+                            shape = artworkShape,
+                            ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.40f),
+                            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f),
+                        )
+                    },
                 )
                 .clip(artworkShape)
                 .border(
