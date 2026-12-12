@@ -14,6 +14,8 @@
 package com.sonara.music.ui.theme
 
 import android.graphics.Paint
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
@@ -184,7 +186,7 @@ fun Modifier.clay(
             )
         } else {
             Brush.verticalGradient(
-                listOf(lerpColor(bodyFill, Color.White, if (ns.isDark) 0.08f else 0.14f), bodyFill, lerpColor(bodyFill, Color.Black, if (ns.isDark) 0.10f else 0.07f)),
+                listOf(lerpColor(bodyFill, Color.White, if (ns.isDark) 0.08f else 0.08f), bodyFill, lerpColor(bodyFill, Color.Black, if (ns.isDark) 0.10f else 0.07f)),
             )
         }
         // Inner rim colours derived from the element's own fill (never pure white).
@@ -241,7 +243,8 @@ fun Modifier.clay(
                     nc.inner(e * 1.6f, e * 0.8f, e * 0.8f, rimDark)
                     nc.inner(e * 1.4f, -e * 0.6f, -e * 0.6f, rimLight)
                 } else if (ns.neu) {
-                    nc.inner(e * 0.8f, e * 0.35f, e * 0.35f, rimLight.copy(alpha = 0.35f))
+                    nc.inner(e * 0.9f, e * 0.4f, e * 0.4f, rimLight.copy(alpha = 0.7f))
+                    nc.inner(e * 1.0f, -e * 0.4f, -e * 0.4f, ns.shadowDark.copy(alpha = 0.45f))
                 } else {
                     nc.inner(e * 1.3f, e * 0.55f, e * 0.75f, rimLight)
                     nc.inner(e * 1.6f, -e * 0.55f, -e * 0.8f, rimDark)
@@ -250,6 +253,11 @@ fun Modifier.clay(
             }
         }
     }
+}
+
+/** NABEAT 1.4.0: small round raised 3D button background for header/top-bar icons (no-op on Material). */
+fun Modifier.nabeatRaisedIcon(): Modifier = composed {
+    if (LocalNabeatStyle.current.depth) this.padding(4.dp).clay(CircleShape, elevation = 4.dp) else this
 }
 
 /** Neon halo (Neon Elegan only); no-op on other themes. Draw BEFORE the element body. */

@@ -67,7 +67,7 @@ import java.io.FileOutputStream
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w400dp-h860dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "w400dp-h1000dp-xxhdpi")
 class NabeatThemePreviewTest {
     @get:Rule
     val compose = createComposeRule()

@@ -1,3 +1,17 @@
+---v1.4.0
+# NABEAT 1.4.0
+
+The 3D clay and neumorphism look is now really 3D, and nothing is glaring white any more
+
+## Highlights
+- Rebuilt 3D surfaces: big soft drop shadows plus inner light and dark rims give clay surfaces a real puffy, raised look; pressed and selected items sit in a sunken well
+- Neon Elegan: proper dark neumorphism (a light edge top-left and a dark shadow bottom-right on a graphite base) with a real neon glow on the play button, progress bar and active items
+- Much more of the app is 3D: every bottom-bar tab is its own button, the shuffle/previous/next/repeat controls are raised round buttons, the artwork sits on a raised frame, the Home history/search buttons are raised, and settings groups, chips, cards, menus, sheets and the mini player have stronger depth
+- No white, no glare: Clay Terang and Clay Pastel Imut now use calm mid-tone backgrounds (lavender, muted pink-lilac) instead of near-white
+- Clay Pastel Imut is more colourful: every chip and card gets its own saturated pastel (pink, lilac, mint, baby blue, butter, peach)
+- The red neon accent is a little lighter so red text stays readable; all text keeps at least 4.5:1 contrast
+- Shadows need Android 9 or newer; older phones show the same colours flat
+
 ---v1.3.0
 # NABEAT 1.3.0
 
