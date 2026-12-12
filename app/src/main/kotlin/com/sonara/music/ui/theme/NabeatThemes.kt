@@ -1,7 +1,7 @@
 /**
  * NABEAT (C) 2026 — Licensed under GPL-3.0
  *
- * NABEAT 1.3.0 theme system: four selectable looks plus the original Material light/dark.
+ * NABEAT 1.3.0/1.4.0 theme system: four selectable looks plus the original Material light/dark.
  *  - Clay Terang  : 3D claymorphism, soft lavender/periwinkle/peach, no dominant white.
  *  - Clay Gelap   : 3D claymorphism on deep plum/indigo, pastel accent.
  *  - Clay Pastel Imut : colourful girly pastel (pink, lilac, mint, baby blue, butter), rounder.
@@ -21,7 +21,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -53,7 +52,7 @@ enum class NabeatThemeId(val key: String) {
 enum class NeonAccent(val key: String, val color: Color) {
     BLUE("blue", Color(0xFF00D1FF)),
     ORANGE("orange", Color(0xFFFF8A00)),
-    RED("red", Color(0xFFFF2D55)),
+    RED("red", Color(0xFFFF5A76)),
     ;
 
     companion object {
@@ -138,16 +137,22 @@ object NabeatStyleTokens {
 }
 
 /**
- * Claymorphism / neumorphism surface.
+ * Claymorphism / neumorphism surface (NABEAT 1.4.0 — rebuilt so the 3D look is unmistakable).
  *
- * Raised: soft dark shadow bottom-right + light highlight top-left, then the body [color],
- * then an inner top-left→bottom-right light gradient that gives the puffy clay feel.
- * Pressed: no outer shadow, body slightly darker with inverted inner gradient (debossed).
- * With a non-depth theme (Material) this is just a background in [shape].
+ * Clay (raised): big soft drop shadow down-right tinted from the theme + faint top-left
+ * highlight, body with a top-light→bottom-dark gradient, then INNER shadows: a light rim
+ * along the top-left edge and a dark rim along the bottom-right edge → puffy pillow.
+ * Neumorphism (Neon Elegan, raised): two crisp outer shadows (light top-left, dark
+ * bottom-right) on a body the same colour as the background.
+ * Pressed (both): no drop shadow, inner shadows inverted → debossed well.
  *
- * Shadows use Paint.setShadowLayer, hardware accelerated on API 28+; on API 26/27 they are
- * silently skipped (flat surface). Use on cards, buttons, bars, sheets — not on every row of
- * a long list.
+ * Inner shadows use the classic "ring outside the clip" trick: clip to the shape, draw a
+ * big rect-minus-shape ring with a shadow layer; only the shadow bleeds inside.
+ * Shadow paints are opaque so the shadow takes the shadow colour's own alpha
+ * (a translucent paint would scale the shadow down to nothing — the 1.3.0 neon bug).
+ *
+ * setShadowLayer is hardware accelerated on API 28+; API 26/27 get the flat body + gradient.
+ * Leave >= 12dp of free space around a clay surface so the shadow is not clipped.
  */
 fun Modifier.clay(
     shape: Shape,
@@ -158,64 +163,114 @@ fun Modifier.clay(
     brush: Brush? = null,
 ): Modifier = composed {
     val ns = LocalNabeatStyle.current
-    val fill = color ?: ns.regaColors.surfaceContainerHigh
-    drawBehind {
+    val fill = color ?: if (brush != null) ns.accentGradient.first() else ns.regaColors.surfaceContainerHigh
+    drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val path = Path().apply { addOutline(outline) }
-        if (!ns.depth) {
-            if (brush != null) drawPath(path, brush) else drawPath(path, fill)
-            return@drawBehind
+        val native = path.asAndroidPath()
+        val e = elevation.toPx().coerceAtLeast(2.dp.toPx())
+        val big = e * 12f + size.maxDimension
+        val ring = android.graphics.Path().apply {
+            fillType = android.graphics.Path.FillType.EVEN_ODD
+            addRect(-big, -big, size.width + big, size.height + big, android.graphics.Path.Direction.CW)
+            addPath(native)
         }
-        val e = elevation.toPx()
-        val bodyColor = if (pressed) lerpColor(fill, ns.shadowDark.copy(alpha = 1f), 0.08f) else fill
-        if (!pressed && e > 0f) {
+        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        val bodyFill = if (pressed) lerpColor(fill, Color.Black, if (ns.isDark) 0.18f else 0.07f) else fill
+        val bodyBrush = brush ?: if (ns.neu) {
+            Brush.linearGradient(
+                listOf(lerpColor(bodyFill, Color.White, 0.035f), lerpColor(bodyFill, Color.Black, 0.06f)),
+                start = Offset.Zero, end = Offset(size.width, size.height),
+            )
+        } else {
+            Brush.verticalGradient(
+                listOf(lerpColor(bodyFill, Color.White, if (ns.isDark) 0.08f else 0.14f), bodyFill, lerpColor(bodyFill, Color.Black, if (ns.isDark) 0.10f else 0.07f)),
+            )
+        }
+        // Inner rim colours derived from the element's own fill (never pure white).
+        val rimLight = if (ns.neu) ns.shadowLight.copy(alpha = 0.55f)
+            else lerpColor(fill, Color.White, if (ns.isDark) 0.22f else 0.42f).copy(alpha = if (ns.isDark) 0.65f else 0.9f)
+        val rimDark = if (ns.neu) ns.shadowDark.copy(alpha = 0.9f)
+            else lerpColor(fill, ns.shadowDark.copy(alpha = 1f), 0.55f).copy(alpha = if (ns.isDark) 0.75f else 0.55f)
+        val fillArgb = bodyFill.copy(alpha = 1f).toArgb()
+
+        fun android.graphics.Canvas.outer(blur: Float, dx: Float, dy: Float, c: Color) {
+            if (c.alpha <= 0f) return
+            shadowPaint.color = fillArgb
+            shadowPaint.setShadowLayer(blur.coerceAtLeast(1f), dx, dy, c.toArgb())
+            drawPath(native, shadowPaint)
+        }
+        fun android.graphics.Canvas.inner(blur: Float, dx: Float, dy: Float, c: Color) {
+            if (c.alpha <= 0f) return
+            save()
+            clipPath(native)
+            shadowPaint.color = android.graphics.Color.BLACK
+            shadowPaint.setShadowLayer(blur.coerceAtLeast(1f), dx, dy, c.toArgb())
+            drawPath(ring, shadowPaint)
+            restore()
+        }
+
+        onDrawBehind {
+            if (!ns.depth) {
+                if (brush != null) drawPath(path, brush) else drawPath(path, fill)
+                return@onDrawBehind
+            }
             drawIntoCanvas { canvas ->
-                val native = path.asAndroidPath()
-                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    this.color = bodyColor.toArgb()
-                    this.style = Paint.Style.FILL
+                val nc = canvas.nativeCanvas
+                if (!pressed) {
+                    if (glow && ns.hasGlow) {
+                        nc.outer(e * 3.4f, 0f, 0f, ns.glow)
+                        nc.outer(e * 1.6f, 0f, 0f, ns.glow)
+                    }
+                    if (ns.neu) {
+                        nc.outer(e * 2.2f, -e * 1.0f, -e * 1.0f, ns.shadowLight)
+                        nc.outer(e * 2.4f, e * 1.1f, e * 1.1f, ns.shadowDark)
+                    } else {
+                        nc.outer(e * 1.8f, -e * 0.7f, -e * 0.7f, ns.shadowLight)
+                        nc.outer(e * 3.0f, e * 0.9f, e * 1.5f, ns.shadowDark)
+                        // Tight contact shadow so the edge reads even on small chips.
+                        nc.outer(e * 0.9f, e * 0.25f, e * 0.45f, ns.shadowDark.copy(alpha = ns.shadowDark.alpha * 0.6f))
+                    }
+                    shadowPaint.clearShadowLayer()
                 }
-                if (glow && ns.hasGlow) {
-                    paint.setShadowLayer(e * 2.2f, 0f, 0f, ns.glow.toArgb())
-                    canvas.nativeCanvas.drawPath(native, paint)
+            }
+            drawPath(path, bodyBrush)
+            drawIntoCanvas { canvas ->
+                val nc = canvas.nativeCanvas
+                if (pressed) {
+                    nc.inner(e * 1.6f, e * 0.8f, e * 0.8f, rimDark)
+                    nc.inner(e * 1.4f, -e * 0.6f, -e * 0.6f, rimLight)
+                } else if (ns.neu) {
+                    nc.inner(e * 0.8f, e * 0.35f, e * 0.35f, rimLight.copy(alpha = 0.35f))
+                } else {
+                    nc.inner(e * 1.3f, e * 0.55f, e * 0.75f, rimLight)
+                    nc.inner(e * 1.6f, -e * 0.55f, -e * 0.8f, rimDark)
                 }
-                val blur = if (ns.neu) e * 1.6f else e * 2.0f
-                val off = if (ns.neu) e * 0.9f else e * 0.75f
-                paint.setShadowLayer(blur, off, off, ns.shadowDark.toArgb())
-                canvas.nativeCanvas.drawPath(native, paint)
-                paint.setShadowLayer(blur, -off, -off, ns.shadowLight.toArgb())
-                canvas.nativeCanvas.drawPath(native, paint)
-                paint.clearShadowLayer()
+                shadowPaint.clearShadowLayer()
             }
         }
-        if (brush != null) drawPath(path, brush) else drawPath(path, bodyColor)
-        // Inner light: puffy (raised) or debossed (pressed).
-        val hi = ns.shadowLight.copy(alpha = if (ns.neu) 0.10f else if (ns.isDark) 0.16f else 0.55f)
-        val lo = ns.shadowDark.copy(alpha = if (ns.isDark) 0.35f else 0.22f)
-        val inner = if (pressed) {
-            Brush.linearGradient(listOf(lo, Color.Transparent, hi), start = Offset.Zero, end = Offset(size.width, size.height))
-        } else {
-            Brush.linearGradient(listOf(hi, Color.Transparent, lo.copy(alpha = lo.alpha * 0.6f)), start = Offset.Zero, end = Offset(size.width, size.height))
-        }
-        clipPath(path) { drawRect(inner) }
     }
 }
 
-/** Soft neon halo (Neon Elegan only); no-op on other themes. */
+/** Neon halo (Neon Elegan only); no-op on other themes. Draw BEFORE the element body. */
 fun Modifier.neonGlow(shape: Shape, radius: Dp = 14.dp, color: Color? = null): Modifier = composed {
     val style = LocalNabeatStyle.current
     if (!style.hasGlow) return@composed this
     val glowColor = color ?: style.glow
-    drawBehind {
-        val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawBehind)) }
-        drawIntoCanvas { canvas ->
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                this.color = android.graphics.Color.TRANSPARENT
-                setShadowLayer(radius.toPx(), 0f, 0f, glowColor.toArgb())
+    drawWithCache {
+        val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+        val native = path.asAndroidPath()
+        // Opaque paint: the shadow then uses the glow colour's own alpha. The opaque body is
+        // covered by the element drawn on top of it.
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = glowColor.copy(alpha = 1f).toArgb() }
+        val r = radius.toPx()
+        onDrawBehind {
+            drawIntoCanvas { canvas ->
+                paint.setShadowLayer(r * 1.8f, 0f, 0f, glowColor.copy(alpha = (glowColor.alpha * 1.2f).coerceAtMost(0.85f)).toArgb())
+                canvas.nativeCanvas.drawPath(native, paint)
+                paint.setShadowLayer(r * 0.8f, 0f, 0f, glowColor.toArgb())
+                canvas.nativeCanvas.drawPath(native, paint)
             }
-            // A barely visible body is needed for the shadow layer to render.
-            paint.color = glowColor.copy(alpha = 0.02f).toArgb()
-            canvas.nativeCanvas.drawPath(path.asAndroidPath(), paint)
         }
     }
 }

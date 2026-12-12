@@ -227,7 +227,7 @@ fun RegaLiquidGlass(
             modifier = modifier
                 .then(
                     if (clayFill.alpha > 0.01f) {
-                        Modifier.clay(clayShape, color = clayFill, elevation = style.elevation.coerceIn(2.dp, 8.dp))
+                        Modifier.clay(clayShape, color = clayFill, elevation = style.elevation.coerceIn(4.dp, 9.dp))
                     } else {
                         Modifier
                     },

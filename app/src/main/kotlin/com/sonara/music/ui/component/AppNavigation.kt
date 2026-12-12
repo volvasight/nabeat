@@ -217,14 +217,20 @@ fun AppNavigationBar(
                             .width(60.dp)
                             .height(32.dp)
                             .then(
-                                if (nabeatStyle.depth && isSelected) {
-                                    Modifier.clay(CircleShape, color = pillColor, elevation = 4.dp, glow = true)
+                                if (nabeatStyle.depth) {
+                                    // NABEAT 1.4.0: every tab is its own 3D button. Clay: selected =
+                                    // puffy coloured pill; Neon: selected = debossed well with glow icon.
+                                    when {
+                                        isSelected && nabeatStyle.neu -> Modifier.clay(CircleShape, color = MaterialTheme.colorScheme.surfaceContainer, elevation = 5.dp, pressed = true)
+                                        isSelected -> Modifier.clay(CircleShape, color = pillColor, elevation = 6.dp)
+                                        else -> Modifier.clay(CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, elevation = 4.dp)
+                                    }
                                 } else {
                                     Modifier
                                 },
                             )
                             .clip(CircleShape)
-                            .background(if (nabeatStyle.depth && isSelected) Color.Transparent else pillColor)
+                            .background(if (nabeatStyle.depth) Color.Transparent else pillColor)
                             .indication(interactionSource, ripple(bounded = true)),
                         contentAlignment = Alignment.Center,
                     ) {

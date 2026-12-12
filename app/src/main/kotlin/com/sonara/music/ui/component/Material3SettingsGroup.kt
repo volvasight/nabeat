@@ -101,7 +101,7 @@ fun Material3SettingsGroup(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clay(groupShape, color = MaterialTheme.colorScheme.surface, elevation = 5.dp)
+                    .clay(groupShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, elevation = 7.dp)
                     .clip(groupShape)
             ) {
                 groupContent()

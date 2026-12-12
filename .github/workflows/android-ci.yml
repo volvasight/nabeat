@@ -18,6 +18,8 @@ jobs:
     name: Build & Test FOSS Debug
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout Source Code
@@ -73,6 +75,19 @@ jobs:
 
       - name: Build FOSS Debug APK & Run Tests
         run: ./gradlew --console=plain assembleFossDebug testFossDebugUnitTest --warning-mode summary
+
+      - name: Publish NABEAT theme previews (Robolectric renders)
+        if: always() && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(app/build/outputs/theme-previews/*.png)
+          if [ ${#files[@]} -eq 0 ]; then echo "no previews"; exit 0; fi
+          gh release delete theme-previews --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create theme-previews "${files[@]}" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
+            --target "$GITHUB_SHA" --title "Theme previews (not an app release)" \
+            --notes "Robolectric renders of the NABEAT themes for $GITHUB_SHA. Not an app release."
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
