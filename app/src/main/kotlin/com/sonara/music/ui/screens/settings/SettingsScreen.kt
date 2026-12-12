@@ -30,6 +30,29 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.painter.Painter
+import com.sonara.music.constants.AccountNameKey
+import com.sonara.music.constants.AudioNormalizationKey
+import com.sonara.music.constants.AudioQuality
+import com.sonara.music.constants.AudioQualityKey
+import com.sonara.music.constants.AutoTranslateLyricsKey
+import com.sonara.music.constants.AutoplayKey
+import com.sonara.music.constants.CrossfadeEnabledKey
+import com.sonara.music.constants.HideExplicitKey
+import com.sonara.music.constants.HideVideoSongsKey
+import com.sonara.music.constants.KeepScreenOn
+import com.sonara.music.constants.LanguageCodeToName
+import com.sonara.music.constants.LyricsRomanizeAsMainKey
+import com.sonara.music.constants.TranslateLanguageKey
+import com.sonara.music.lyrics.TranslationDefaults
+import com.sonara.music.ui.component.EnumDialog
+import com.sonara.music.ui.component.glass.SonaraSwitch
+import com.sonara.music.utils.rememberEnumPreference
+import com.sonara.music.utils.rememberPreference
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -72,6 +95,20 @@ fun SettingsScreen(
             false
         }
     }
+
+    val accountName by rememberPreference(AccountNameKey, "")
+    var romanizeAsMain by rememberPreference(LyricsRomanizeAsMainKey, false)
+    var autoTranslateLyrics by rememberPreference(AutoTranslateLyricsKey, true)
+    var translateLanguage by rememberPreference(TranslateLanguageKey, TranslationDefaults.deviceLanguage())
+    var crossfadeEnabled by rememberPreference(CrossfadeEnabledKey, false)
+    var audioNormalization by rememberPreference(AudioNormalizationKey, true)
+    var autoplay by rememberPreference(AutoplayKey, true)
+    var hideExplicit by rememberPreference(HideExplicitKey, false)
+    var hideVideoSongs by rememberPreference(HideVideoSongsKey, false)
+    var keepScreenOn by rememberPreference(KeepScreenOn, false)
+    var audioQuality by rememberEnumPreference(AudioQualityKey, AudioQuality.AUTO)
+    var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
+    var showQualityDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         containerColor = RegaColor.Background,
@@ -118,42 +155,93 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            Material3SettingsGroup(
-                title = stringResource(R.string.settings_section_playback),
-                items = listOf(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.play),
-                        title = { Text(stringResource(R.string.player_and_audio)) },
-                        description = { Text("Crossfade, gapless, queue, skip silence, loudness") },
-                        onClick = { navController.navigate("settings/player") }
-                    )
+            // NABEAT (Resona layout): one flat list — account, general, Appearance, Lyrics,
+            // Playback, Audio quality, Storage, Updates, About. Every Sonara sub-screen is still
+            // reachable from here ("More …" rows), nothing was removed.
+            if (showLanguageDialog) {
+                EnumDialog(
+                    onDismiss = { showLanguageDialog = false },
+                    onSelect = {
+                        translateLanguage = it
+                        showLanguageDialog = false
+                    },
+                    title = stringResource(R.string.lyrics_translate_into),
+                    current = translateLanguage,
+                    values = LanguageCodeToName.keys.sortedBy { LanguageCodeToName[it] },
+                    valueText = { LanguageCodeToName[it] ?: it },
                 )
+            }
+            if (showQualityDialog) {
+                EnumDialog(
+                    onDismiss = { showQualityDialog = false },
+                    onSelect = {
+                        audioQuality = it
+                        showQualityDialog = false
+                    },
+                    title = stringResource(R.string.audio_quality),
+                    current = audioQuality,
+                    values = AudioQuality.entries.toList(),
+                    valueText = { audioQualityLabel(it) },
+                )
+            }
+
+            Material3SettingsGroup(
+                items = listOf(
+                    if (accountName.isNotBlank()) {
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.account),
+                            title = { Text(accountName) },
+                            description = { Text(stringResource(R.string.settings_account_desc)) },
+                            onClick = { navController.navigate("account") },
+                        )
+                    } else {
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.account),
+                            title = { Text(stringResource(R.string.settings_sign_in)) },
+                            description = { Text(stringResource(R.string.settings_sign_in_desc)) },
+                            onClick = { navController.navigate("login") },
+                        )
+                    },
+                ),
             )
 
             Spacer(modifier = Modifier.height(14.dp))
 
             Material3SettingsGroup(
-                title = stringResource(R.string.settings_section_audio_eq),
                 items = buildList {
                     add(
                         Material3SettingsItem(
-                            icon = painterResource(R.drawable.equalizer),
-                            title = { Text(stringResource(R.string.equalizer_header)) },
-                            description = { Text("10-band parametric EQ, presets, spatial reverb") },
-                            onClick = { navController.navigate("equalizer") }
-                        )
+                            icon = painterResource(R.drawable.notification),
+                            title = { Text(stringResource(R.string.settings_section_notifications)) },
+                            description = { Text(stringResource(R.string.notifications_settings_desc)) },
+                            onClick = { navController.navigate("settings/privacy") },
+                        ),
+                    )
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.library_music),
+                            title = { Text(stringResource(R.string.content)) },
+                            description = { Text(stringResource(R.string.library_settings_desc)) },
+                            onClick = { navController.navigate("settings/content") },
+                        ),
+                    )
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.link),
+                            title = { Text(stringResource(R.string.integrations)) },
+                            onClick = { navController.navigate("settings/integrations") },
+                        ),
                     )
                     if (hasAndroidAuto) {
                         add(
                             Material3SettingsItem(
                                 icon = painterResource(R.drawable.ic_android_auto),
                                 title = { Text(stringResource(R.string.android_auto)) },
-                                description = { Text("Car audio integration and playlist options") },
-                                onClick = { navController.navigate("settings/android_auto") }
-                            )
+                                onClick = { navController.navigate("settings/android_auto") },
+                            ),
                         )
                     }
-                }
+                },
             )
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -163,65 +251,141 @@ fun SettingsScreen(
                 items = listOf(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.palette),
-                        title = { Text(stringResource(R.string.appearance)) },
-                        description = { Text("Linear dark, Pure Black, indigo accents, layout density") },
-                        onClick = { navController.navigate("settings/appearance") }
-                    )
-                )
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Material3SettingsGroup(
-                title = stringResource(R.string.settings_section_library),
-                items = listOf(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.library_music),
-                        title = { Text(stringResource(R.string.content)) },
-                        description = { Text(stringResource(R.string.library_settings_desc)) },
-                        onClick = { navController.navigate("settings/content") }
+                        title = { Text(stringResource(R.string.theme)) },
+                        onClick = { navController.navigate("settings/appearance/theme") },
                     ),
                     Material3SettingsItem(
-                        icon = painterResource(R.drawable.translate),
-                        title = { Text(stringResource(R.string.ai_lyrics_translation)) },
-                        description = { Text("AI-powered multilingual lyrics translation") },
-                        onClick = { navController.navigate("settings/ai") }
-                    )
-                )
+                        icon = painterResource(R.drawable.tune),
+                        title = { Text(stringResource(R.string.appearance)) },
+                        onClick = { navController.navigate("settings/appearance") },
+                    ),
+                ),
             )
 
             Spacer(modifier = Modifier.height(14.dp))
 
             Material3SettingsGroup(
-                title = stringResource(R.string.settings_section_downloads),
+                title = stringResource(R.string.settings_section_lyrics),
+                items = listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.language),
+                        title = { Text(stringResource(R.string.lyrics_romanize_title)) },
+                        onClick = { navController.navigate("settings/content/romanization") },
+                    ),
+                    settingsSwitchItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = stringResource(R.string.lyrics_romanize_as_main),
+                        checked = romanizeAsMain,
+                        onCheckedChange = { romanizeAsMain = it },
+                    ),
+                    settingsSwitchItem(
+                        icon = painterResource(R.drawable.translate),
+                        title = stringResource(R.string.lyrics_auto_translate),
+                        description = stringResource(R.string.lyrics_auto_translate_desc),
+                        checked = autoTranslateLyrics,
+                        onCheckedChange = { autoTranslateLyrics = it },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.language),
+                        title = { Text(stringResource(R.string.lyrics_translate_into)) },
+                        description = { Text(LanguageCodeToName[translateLanguage] ?: translateLanguage) },
+                        onClick = { showLanguageDialog = true },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.tune),
+                        title = { Text(stringResource(R.string.ai_lyrics_translation)) },
+                        description = { Text(stringResource(R.string.settings_translation_provider_desc)) },
+                        onClick = { navController.navigate("settings/ai") },
+                    ),
+                ),
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Material3SettingsGroup(
+                title = stringResource(R.string.settings_section_playback),
+                items = listOf(
+                    settingsSwitchItem(
+                        icon = painterResource(R.drawable.play),
+                        title = stringResource(R.string.crossfade),
+                        checked = crossfadeEnabled,
+                        onCheckedChange = { crossfadeEnabled = it },
+                    ),
+                    settingsSwitchItem(
+                        icon = painterResource(R.drawable.graphic_eq),
+                        title = stringResource(R.string.audio_normalization),
+                        checked = audioNormalization,
+                        onCheckedChange = { audioNormalization = it },
+                    ),
+                    settingsSwitchItem(
+                        icon = painterResource(R.drawable.queue_music),
+                        title = stringResource(R.string.autoplay),
+                        checked = autoplay,
+                        onCheckedChange = { autoplay = it },
+                    ),
+                    settingsSwitchItem(
+                        icon = painterResource(R.drawable.explicit),
+                        title = stringResource(R.string.hide_explicit),
+                        checked = hideExplicit,
+                        onCheckedChange = { hideExplicit = it },
+                    ),
+                    settingsSwitchItem(
+                        icon = painterResource(R.drawable.slow_motion_video),
+                        title = stringResource(R.string.hide_video_songs),
+                        checked = hideVideoSongs,
+                        onCheckedChange = { hideVideoSongs = it },
+                    ),
+                    settingsSwitchItem(
+                        icon = painterResource(R.drawable.screenshot),
+                        title = stringResource(R.string.keep_screen_on_when_player_is_expanded),
+                        checked = keepScreenOn,
+                        onCheckedChange = { keepScreenOn = it },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.equalizer),
+                        title = { Text(stringResource(R.string.equalizer)) },
+                        onClick = { navController.navigate("equalizer") },
+                    ),
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.tune),
+                        title = { Text(stringResource(R.string.player_and_audio)) },
+                        description = { Text(stringResource(R.string.settings_more_player_desc)) },
+                        onClick = { navController.navigate("settings/player") },
+                    ),
+                ),
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Material3SettingsGroup(
+                title = stringResource(R.string.audio_quality),
+                items = listOf(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.graphic_eq),
+                        title = { Text(stringResource(R.string.settings_streaming_quality)) },
+                        description = { Text(audioQualityLabel(audioQuality)) },
+                        onClick = { showQualityDialog = true },
+                    ),
+                ),
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Material3SettingsGroup(
+                title = stringResource(R.string.settings_section_storage),
                 items = listOf(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.download),
                         title = { Text(stringResource(R.string.storage)) },
                         description = { Text(stringResource(R.string.downloads_settings_desc)) },
-                        onClick = { navController.navigate("settings/storage") }
+                        onClick = { navController.navigate("settings/storage") },
                     ),
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.restore),
                         title = { Text(stringResource(R.string.backup_restore)) },
-                        description = { Text("Export and restore local playlists and preferences") },
-                        onClick = { navController.navigate("settings/backup_restore") }
-                    )
-                )
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Material3SettingsGroup(
-                title = stringResource(R.string.settings_section_notifications),
-                items = listOf(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.notification),
-                        title = { Text(stringResource(R.string.privacy)) },
-                        description = { Text(stringResource(R.string.notifications_settings_desc)) },
-                        onClick = { navController.navigate("settings/privacy") }
-                    )
-                )
+                        onClick = { navController.navigate("settings/backup_restore") },
+                    ),
+                ),
             )
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -287,7 +451,7 @@ fun SettingsScreen(
                     add(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.info),
-                            title = { Text(stringResource(R.string.about)) },
+                            title = { Text(stringResource(R.string.settings_about_licenses)) },
                             description = { Text("NABEAT v${BuildConfig.VERSION_NAME} • Open-source licenses") },
                             onClick = { navController.navigate("settings/about") }
                         )
@@ -323,4 +487,32 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
+}
+
+/** Settings row with a trailing switch; tapping the row toggles it too. */
+@Composable
+private fun settingsSwitchItem(
+    icon: Painter,
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    description: String? = null,
+): Material3SettingsItem = Material3SettingsItem(
+    icon = icon,
+    title = { Text(title) },
+    description = if (description != null) (@Composable { Text(description) }) else null,
+    trailingContent = {
+        SonaraSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+        )
+    },
+    onClick = { onCheckedChange(!checked) },
+)
+
+@Composable
+private fun audioQualityLabel(quality: AudioQuality): String = when (quality) {
+    AudioQuality.AUTO -> stringResource(R.string.audio_quality_auto)
+    AudioQuality.HIGH -> stringResource(R.string.audio_quality_high)
+    AudioQuality.LOW -> stringResource(R.string.audio_quality_low)
 }

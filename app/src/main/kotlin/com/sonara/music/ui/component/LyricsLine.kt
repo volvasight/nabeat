@@ -62,6 +62,7 @@ import com.sonara.music.lyrics.LyricsEntry
 import com.sonara.music.lyrics.LyricsSyncType
 import com.sonara.music.lyrics.WordTimestamp
 import com.sonara.music.ui.screens.settings.LyricsPosition
+import com.sonara.music.ui.theme.NabeatTokens
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
@@ -238,7 +239,7 @@ internal fun LyricsLine(
 
                 val lyricStyle = TextStyle(
                     fontSize = if (item.isBackground) (lyricsTextSize * 0.7f).sp else lyricsTextSize.sp,
-                    fontWeight = if (isActiveLine) FontWeight.ExtraBold else if (item.isBackground) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = if (isActiveLine) FontWeight.ExtraBold else FontWeight.Bold, // NABEAT: all lines bold (Resona style)
                     fontStyle = if (item.isBackground) FontStyle.Italic else FontStyle.Normal,
                     lineHeight = if (item.isBackground) (lyricsTextSize * 0.7f * lyricsLineSpacing).sp else (lyricsTextSize * lyricsLineSpacing).sp,
                     letterSpacing = (-0.5).sp,
@@ -300,14 +301,31 @@ internal fun LyricsLine(
                 }
                 
                 val transText by item.translatedTextFlow.collectAsStateWithLifecycle()
-                transText?.let { 
+                // NABEAT: translation sits directly under its line, smaller and italic.
+                // The current line's translation gets the accent tint (NabeatTokens).
+                val activeTranslationColor = NabeatTokens.lyricsTranslationActive(expressiveAccent)
+                transText?.takeIf { it.isNotBlank() }?.let {
+                    val translationSize = (lyricsTextSize * NabeatTokens.LYRICS_TRANSLATION_SCALE)
+                        .coerceAtLeast(13f) * if (item.isBackground) 0.85f else 1f
                     Text(
                         text = it,
-                        fontSize = 16.sp,
-                        color = expressiveAccent.copy(alpha = 0.5f),
+                        fontSize = translationSize.sp,
+                        lineHeight = (translationSize * 1.25f).sp,
+                        color = when {
+                            isActiveLine -> activeTranslationColor
+                            !isSynced -> expressiveAccent.copy(alpha = 0.7f)
+                            else -> expressiveAccent.copy(
+                                alpha = (if (item.isBackground) focusedAlpha else animatedAlpha) *
+                                    NabeatTokens.LYRICS_TRANSLATION_ALPHA,
+                            )
+                        },
                         textAlign = agentTextAlign,
-                        fontWeight = FontWeight.Normal,
-                        modifier = Modifier.padding(top = 4.dp)
+                        fontStyle = FontStyle.Italic,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
                     )
                 }
             }

@@ -6,6 +6,7 @@
 package com.sonara.music.ui.player
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +71,7 @@ import com.sonara.music.ui.component.glass.RegaIconButton
 import com.sonara.music.ui.component.glass.RegaLiquidGlass
 import com.sonara.music.ui.component.glass.RegaPlayButton
 import com.sonara.music.ui.theme.LocalRegaColors
+import com.sonara.music.ui.theme.NabeatTokens
 import com.sonara.music.utils.makeTimeString
 import com.sonara.music.utils.rememberPreference
 
@@ -139,61 +141,66 @@ internal fun NowPlayingQueueView(
                     RegaIconButton(
                         onClick = onBackToMain,
                         size = 40.dp,
-                        containerColor = regaColors.glassTint,
-                        borderColor = regaColors.glassBorder,
+                        containerColor = Color.Transparent,
+                        borderColor = Color.Transparent,
                         contentColor = textColor,
                         contentDescription = stringResource(R.string.back_to_player),
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.arrow_back),
+                            painter = painterResource(R.drawable.expand_more),
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                         )
                     }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    // NABEAT (Resona): "Up next" + "Playing from <source>", Clear on the right.
+                    Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { onBackToMain() }
                             .padding(vertical = 2.dp),
                     ) {
-                        if (!mediaMetadata?.thumbnailUrl.isNullOrBlank()) {
-                            AsyncImage(
-                                model = mediaMetadata.thumbnailUrl,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(8.dp)),
-                            )
-                            Spacer(Modifier.width(10.dp))
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = queueTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.queue),
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = textColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 2000),
-                            )
-                            Text(
-                                text = "${pluralStringResource(R.plurals.n_song, queueWindows.size, queueWindows.size)} • ${makeTimeString(queueLength * 1000L)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = textColor.copy(alpha = 0.72f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.up_next),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = textColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val source = queueTitle?.takeIf { it.isNotBlank() }
+                        Text(
+                            text = if (source != null) {
+                                stringResource(R.string.playing_from, source)
+                            } else {
+                                "${pluralStringResource(R.plurals.n_song, queueWindows.size, queueWindows.size)} • ${makeTimeString(queueLength * 1000L)}"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = textColor.copy(alpha = 0.66f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 2000),
+                        )
                     }
+
+                    Text(
+                        text = stringResource(R.string.clear),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (isListenTogetherGuest) textColor.copy(alpha = 0.35f) else NabeatTokens.accent(),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(enabled = !isListenTogetherGuest) {
+                                val player = playerConnection.player
+                                val from = player.currentMediaItemIndex + 1
+                                val to = player.mediaItemCount
+                                if (from in 1 until to) player.removeMediaItems(from, to)
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
 
                     RegaIconButton(
                         onClick = { locked = !locked },
                         size = 40.dp,
-                        containerColor = regaColors.glassTint,
-                        borderColor = regaColors.glassBorder,
+                        containerColor = Color.Transparent,
+                        borderColor = Color.Transparent,
                         contentColor = textColor,
                     ) {
                         Icon(
@@ -230,125 +237,55 @@ internal fun NowPlayingQueueView(
                 )
             }
 
-            RegaLiquidGlass(
-                shape = CircleShape,
-                borderColor = regaColors.glassBorder,
-                style = RegaGlassStyle.preset(
-                    material = RegaGlassMaterial.Regular,
-                    tint = regaColors.glassTint,
-                    borderRadius = 32.dp,
-                    elevation = 10.dp,
-                ),
+            // NABEAT (Resona): floating "Shuffle" pill; the rest of the transport lives on
+            // the player screen (one tap back). Lyrics stays reachable from here too.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .clip(NabeatTokens.PillShape)
+                        .background(
+                            if (shuffleModeEnabled) NabeatTokens.accent() else NabeatTokens.floatingPill(),
+                        )
+                        .clickable(enabled = !isListenTogetherGuest) {
+                            playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled
+                        }
+                        .padding(horizontal = 22.dp, vertical = 14.dp),
                 ) {
-                    RegaIconButton(
-                        onClick = {
-                            if (!isListenTogetherGuest) {
-                                playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled
-                            }
-                        },
-                        enabled = !isListenTogetherGuest,
-                        size = 38.dp,
-                        containerColor = if (shuffleModeEnabled) textColor.copy(alpha = 0.16f) else Color.Transparent,
-                        borderColor = Color.Transparent,
-                        contentColor = textColor,
-                        contentDescription = stringResource(R.string.shuffle),
-                    ) {
-                        Icon(
-                            painter = painterResource(if (shuffleModeEnabled) R.drawable.shuffle_on else R.drawable.shuffle),
-                            contentDescription = null,
-                            modifier = Modifier.size(19.dp),
-                        )
-                    }
-
-                    RegaIconButton(
-                        onClick = onPrev,
-                        enabled = canSkipPrev && !isListenTogetherGuest,
-                        size = 40.dp,
-                        containerColor = Color.Transparent,
-                        borderColor = Color.Transparent,
-                        contentColor = textColor,
-                        contentDescription = stringResource(R.string.previous),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.skip_previous),
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-
-                    RegaPlayButton(
-                        isPlaying = isPlaying,
-                        onClick = onPlayPause,
-                        size = 46.dp,
-                        containerColor = primaryButtonColor,
-                        iconColor = primaryIconColor,
-                        contentDescription = stringResource(R.string.play_pause),
+                    val pillContent = if (shuffleModeEnabled) NabeatTokens.onAccent() else NabeatTokens.onFloatingPill()
+                    Icon(
+                        painter = painterResource(if (shuffleModeEnabled) R.drawable.shuffle_on else R.drawable.shuffle),
+                        contentDescription = null,
+                        tint = pillContent,
+                        modifier = Modifier.size(20.dp),
                     )
+                    Text(
+                        text = stringResource(R.string.shuffle),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = pillContent,
+                    )
+                }
 
-                    RegaIconButton(
-                        onClick = onNext,
-                        enabled = canSkipNext && !isListenTogetherGuest,
-                        size = 40.dp,
-                        containerColor = Color.Transparent,
-                        borderColor = Color.Transparent,
-                        contentColor = textColor,
-                        contentDescription = stringResource(R.string.next),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.skip_next),
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-
-                    RegaIconButton(
-                        onClick = {
-                            if (!isListenTogetherGuest) {
-                                playerConnection.player.toggleRepeatMode()
-                            }
-                        },
-                        enabled = !isListenTogetherGuest,
-                        size = 38.dp,
-                        containerColor = if (repeatMode != Player.REPEAT_MODE_OFF) textColor.copy(alpha = 0.16f) else Color.Transparent,
-                        borderColor = Color.Transparent,
-                        contentColor = textColor,
-                        contentDescription = stringResource(R.string.repeat_mode_off),
-                    ) {
-                        Icon(
-                            painter = painterResource(
-                                when (repeatMode) {
-                                    Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                                    Player.REPEAT_MODE_ALL -> R.drawable.repeat_on
-                                    else -> R.drawable.repeat
-                                }
-                            ),
-                            contentDescription = null,
-                            modifier = Modifier.size(19.dp),
-                        )
-                    }
-
-                    RegaIconButton(
-                        onClick = onOpenLyrics,
-                        size = 38.dp,
-                        containerColor = Color.Transparent,
-                        borderColor = Color.Transparent,
-                        contentColor = textColor,
-                        contentDescription = stringResource(R.string.lyrics),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.lyrics),
-                            contentDescription = null,
-                            modifier = Modifier.size(19.dp),
-                        )
-                    }
+                RegaIconButton(
+                    onClick = onOpenLyrics,
+                    size = 48.dp,
+                    containerColor = NabeatTokens.floatingPill(),
+                    borderColor = Color.Transparent,
+                    contentColor = NabeatTokens.onFloatingPill(),
+                    contentDescription = stringResource(R.string.lyrics),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.lyrics),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
         }

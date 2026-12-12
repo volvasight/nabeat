@@ -222,6 +222,7 @@ import com.sonara.music.ui.component.rememberBottomSheetState
 import com.sonara.music.ui.menu.PlayerMenu
 import com.sonara.music.ui.screens.settings.DarkMode
 import com.sonara.music.ui.theme.LocalTabularTimeStyle
+import com.sonara.music.ui.theme.NabeatTokens
 import com.sonara.music.ui.theme.PlayerColorExtractor
 import com.sonara.music.ui.theme.PlayerSliderColors
 import com.sonara.music.ui.utils.ShowMediaInfo
@@ -787,6 +788,40 @@ fun BottomSheetPlayer(
         }
     }
 
+    // NABEAT: Resona-style sleep timer sheet (presets); "Custom…" opens the slider dialog above.
+    val openSleepTimerSheet: () -> Unit = {
+        menuState.show {
+            SleepTimerSheet(
+                isActive = playerConnection.service.sleepTimer?.isActive == true,
+                remainingLabel = if (sleepTimerEnabled && sleepTimerTimeLeft > 0L) makeTimeString(sleepTimerTimeLeft) else null,
+                onSelectMinutes = { minutes ->
+                    playerConnection.service.sleepTimer?.start(
+                        minute = minutes,
+                        stopAfterCurrentSong = sleepTimerStopAfterCurrentSong,
+                        fadeOut = sleepTimerFadeOut,
+                    )
+                    menuState.dismiss()
+                },
+                onEndOfSong = {
+                    playerConnection.service.sleepTimer?.start(
+                        minute = -1,
+                        stopAfterCurrentSong = false,
+                        fadeOut = sleepTimerFadeOut,
+                    )
+                    menuState.dismiss()
+                },
+                onCustom = {
+                    menuState.dismiss()
+                    showSleepTimerDialog = true
+                },
+                onTurnOff = {
+                    playerConnection.service.sleepTimer?.clear()
+                    menuState.dismiss()
+                },
+            )
+        }
+    }
+
     var showChoosePlaylistDialog by rememberSaveable {
         mutableStateOf(false)
     }
@@ -978,7 +1013,7 @@ fun BottomSheetPlayer(
                 viewMode == NowPlayingViewMode.MAIN &&
                 (state.isExpanded || state.progress > 0.25f)
 
-        val controlsContent: @Composable ColumnScope.(MediaMetadata, Boolean) -> Unit = { mediaMetadata, compactMode ->
+        val controlsContent: @Composable ColumnScope.(MediaMetadata, Boolean, Boolean) -> Unit = { mediaMetadata, compactMode, lyricsMode ->
             val isEpisode = currentSong?.song?.isEpisode == true
             val isFavorite = if (isEpisode) currentSong?.song?.inLibrary != null else currentSong?.song?.liked == true
             val shuffleModeEnabled by playerConnection.shuffleModeEnabled.collectAsStateWithLifecycle()
@@ -986,6 +1021,17 @@ fun BottomSheetPlayer(
             val artistName = mediaMetadata.artists.joinToString(", ") { it.name }.ifBlank { unknownArtistStr }
             val albumNavigationId = mediaMetadata.album?.id ?: currentSong?.album?.id ?: currentSong?.song?.albumId
             val controlsHorizontalPadding = if (compactMode) 16.dp else PlayerHorizontalPadding
+
+            // NABEAT (Resona layout): accent line + title/artist on the left, heart on the right.
+            // Hidden in lyrics mode, where the header row already shows the track.
+            if (!lyricsMode) {
+            NowPlayingAccentLine(
+                textColor = TextBackgroundColor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = controlsHorizontalPadding)
+                    .padding(bottom = if (compactMode) 6.dp else 10.dp),
+            )
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1073,19 +1119,20 @@ fun BottomSheetPlayer(
                 }
 
                 PlayerDockButton(
-                    painter = painterResource(if (isFavorite) R.drawable.check else R.drawable.add),
+                    painter = painterResource(if (isFavorite) R.drawable.favorite else R.drawable.favorite_border),
                     contentDescription = stringResource(
                         if (isFavorite) R.string.action_remove_like else R.string.like,
                     ),
                     active = isFavorite,
                     onClick = playerConnection::toggleLike,
                     contentColor = TextBackgroundColor,
-                    activeColor = textButtonColor,
+                    activeColor = NabeatTokens.accent(),
                     size = if (compactMode) 36.dp else 42.dp,
                 )
             }
 
             Spacer(Modifier.height(if (compactMode) 8.dp else 12.dp))
+            }
 
             if (showAudioVisualizer && !isFullScreen && !compactMode && !isVideoModeActive && viewMode == NowPlayingViewMode.MAIN) {
                 LiquidGlassVisualizer(
@@ -1180,9 +1227,9 @@ fun BottomSheetPlayer(
                             onClick = playerConnection::seekToPrevious,
                             enabled = canSkipPrevious && !isListenTogetherGuest,
                             size = if (compactMode) 44.dp else 56.dp,
-                            shape = RegaSquircleShape,
-                            containerColor = LocalRegaColors.current.glassTint,
-                            borderColor = LocalRegaColors.current.glassBorder,
+                            shape = CircleShape,
+                            containerColor = Color.Transparent,
+                            borderColor = Color.Transparent,
                             contentColor = TextBackgroundColor,
                             contentDescription = stringResource(R.string.previous),
                         ) {
@@ -1194,12 +1241,12 @@ fun BottomSheetPlayer(
                         }
 
 
-                        RegaPlayButton(
+                        NabeatPlayButton(
                             isPlaying = effectiveIsPlaying,
                             onClick = {
                                 if (isListenTogetherGuest) {
                                     playerConnection.toggleMute()
-                                    return@RegaPlayButton
+                                    return@NabeatPlayButton
                                 }
                                 if (isCasting) {
                                     if (castIsPlaying) {
@@ -1214,9 +1261,7 @@ fun BottomSheetPlayer(
                                     playerConnection.player.togglePlayPause()
                                 }
                             },
-                            size = if (compactMode) 58.dp else 74.dp,
-                            containerColor = textButtonColor,
-                            iconColor = iconButtonColor,
+                            size = if (compactMode) 60.dp else 76.dp,
                             contentDescription = stringResource(R.string.play_pause),
                             modifier = Modifier.focusRequester(focusRequester),
                         )
@@ -1226,9 +1271,9 @@ fun BottomSheetPlayer(
                             onClick = playerConnection::seekToNext,
                             enabled = canSkipNext && !isListenTogetherGuest,
                             size = if (compactMode) 44.dp else 56.dp,
-                            shape = RegaSquircleShape,
-                            containerColor = LocalRegaColors.current.glassTint,
-                            borderColor = LocalRegaColors.current.glassBorder,
+                            shape = CircleShape,
+                            containerColor = Color.Transparent,
+                            borderColor = Color.Transparent,
                             contentColor = TextBackgroundColor,
                             contentDescription = stringResource(R.string.next),
                         ) {
@@ -1284,59 +1329,28 @@ fun BottomSheetPlayer(
 
                     Spacer(Modifier.height(if (compactMode) 8.dp else 12.dp))
 
-                    val dockButtonSize = if (compactMode) 38.dp else 44.dp
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = controlsHorizontalPadding),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PlayerDockButton(
-                            painter = painterResource(R.drawable.lyrics),
-                            contentDescription = stringResource(R.string.lyrics),
-                            active = false,
-                            onClick = { viewMode = NowPlayingViewMode.LYRICS },
-                            contentColor = TextBackgroundColor,
-                            activeColor = textButtonColor,
-                            size = dockButtonSize,
-                        )
+                    // NABEAT: Resona-style bottom tabs. Share moved to the ⋮ player menu.
+                    PlayerTabBar(
+                        activeTab = when (viewMode) {
+                            NowPlayingViewMode.LYRICS -> PlayerTab.LYRICS
+                            NowPlayingViewMode.QUEUE -> PlayerTab.QUEUE
+                            NowPlayingViewMode.MAIN -> null
+                        },
+                        sleepTimerActive = sleepTimerEnabled,
+                        sleepTimerLabel = if (sleepTimerEnabled && sleepTimerTimeLeft > 0L) makeTimeString(sleepTimerTimeLeft) else null,
+                        textColor = TextBackgroundColor,
+                        onLyrics = {
+                            viewMode = if (viewMode == NowPlayingViewMode.LYRICS) NowPlayingViewMode.MAIN else NowPlayingViewMode.LYRICS
+                        },
+                        onQueue = {
+                            viewMode = if (viewMode == NowPlayingViewMode.QUEUE) NowPlayingViewMode.MAIN else NowPlayingViewMode.QUEUE
+                        },
+                        onSleepTimer = openSleepTimerSheet,
+                        compact = compactMode,
+                        modifier = Modifier.padding(horizontal = controlsHorizontalPadding),
+                    )
 
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            PlayerDockButton(
-                                painter = painterResource(R.drawable.share),
-                                contentDescription = stringResource(R.string.share),
-                                active = false,
-                                onClick = {
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(
-                                            Intent.EXTRA_TEXT,
-                                            "https://music.youtube.com/watch?v=${mediaMetadata.id}",
-                                        )
-                                    }
-                                    context.startActivity(Intent.createChooser(shareIntent, null))
-                                },
-                                contentColor = TextBackgroundColor,
-                                activeColor = textButtonColor,
-                                size = dockButtonSize,
-                            )
-
-                            PlayerDockButton(
-                                painter = painterResource(R.drawable.queue_music),
-                                contentDescription = stringResource(R.string.queue),
-                                active = false,
-                                onClick = { viewMode = NowPlayingViewMode.QUEUE },
-                                contentColor = TextBackgroundColor,
-                                activeColor = textButtonColor,
-                                size = dockButtonSize,
-                            )
-                        }
-                    }
-
+                    if (!lyricsMode) {
                     Spacer(Modifier.height(if (compactMode) 10.dp else 14.dp))
 
                     LiveLyricsStrip(
@@ -1352,6 +1366,7 @@ fun BottomSheetPlayer(
                         onOpenLyrics = { viewMode = NowPlayingViewMode.LYRICS },
                         modifier = Modifier.padding(horizontal = controlsHorizontalPadding),
                     )
+                    }
                 }
             }
         }
@@ -1496,7 +1511,7 @@ fun BottomSheetPlayer(
                                                     .padding(vertical = 4.dp),
                                             ) {
                                                 mediaMetadata?.let {
-                                                    controlsContent(it, true)
+                                                    controlsContent(it, true, false)
                                                 }
                                             }
                                         }
@@ -1608,7 +1623,7 @@ fun BottomSheetPlayer(
                                             }
 
                                             mediaMetadata?.let {
-                                                controlsContent(it, isCompactHeight)
+                                                controlsContent(it, isCompactHeight, false)
                                             }
 
                                             Spacer(Modifier.height(if (isCompactHeight) 10.dp else 18.dp))
@@ -1642,6 +1657,16 @@ fun BottomSheetPlayer(
                             onNext = playerConnection::seekToNext,
                             canSkipPrev = canSkipPrevious,
                             canSkipNext = canSkipNext,
+                            isFavorite = currentSong?.song?.let { song ->
+                                if (song.isEpisode) song.inLibrary != null else song.liked
+                            } == true,
+                            onToggleLike = playerConnection::toggleLike,
+                            bottomControls = {
+                                // NABEAT: same slider + controls + tab row as the main player.
+                                mediaMetadata?.let {
+                                    controlsContent(it, LocalConfiguration.current.screenHeightDp < 700, true)
+                                }
+                            },
                         )
                     }
 
@@ -1699,8 +1724,8 @@ private fun PlayerTopBar(
         RegaIconButton(
             onClick = onCollapse,
             size = if (compact) 38.dp else 42.dp,
-            containerColor = LocalRegaColors.current.glassTint,
-            borderColor = LocalRegaColors.current.glassBorder,
+            containerColor = Color.Transparent, // NABEAT: plain icons like the reference
+            borderColor = Color.Transparent,
             contentColor = textColor,
         ) {
             Icon(
@@ -1787,8 +1812,8 @@ private fun PlayerTopBar(
         RegaIconButton(
             onClick = onMore,
             size = if (compact) 38.dp else 42.dp,
-            containerColor = LocalRegaColors.current.glassTint,
-            borderColor = LocalRegaColors.current.glassBorder,
+            containerColor = Color.Transparent, // NABEAT: plain icons like the reference
+            borderColor = Color.Transparent,
             contentColor = textColor,
             contentDescription = stringResource(R.string.more_options),
         ) {

@@ -110,9 +110,9 @@ private data class CommunityLink(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private val leadDeveloper = Contributor(
-    name = "Arkrega",
+    name = "volvasight",
     roleRes = R.string.credits_lead_developer,
-    githubHandle = "arkrega",
+    githubHandle = "volvasight",
     polygon = MaterialShapes.Cookie9Sided,
     favoriteSongVideoId = null
 )
@@ -193,7 +193,6 @@ fun AboutScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val wannaPlayStr = stringResource(R.string.wanna_play_favorite_song)
     val yeahStr = stringResource(R.string.yeah)
-    var showSupportDialog by rememberSaveable { mutableStateOf(false) }
     
     val windowInsets = LocalPlayerAwareWindowInsets.current
 
@@ -358,7 +357,7 @@ fun AboutScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     FilledTonalButton(
-                        onClick = { uriHandler.openUri("https://sonara.my.id/") },
+                        onClick = { uriHandler.openUri("https://github.com/volvasight/nabeat") },
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
                         Icon(painterResource(R.drawable.language), contentDescription = null)
@@ -371,21 +370,6 @@ fun AboutScreen(
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
-
-                Button(
-                    onClick = { showSupportDialog = true },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Icon(painterResource(R.drawable.qris), contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.support_me), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-                }
             }
         }
 
@@ -415,45 +399,6 @@ fun AboutScreen(
         )
         
         Spacer(Modifier.height(48.dp))
-    }
-
-    if (showSupportDialog) {
-        AlertDialog(
-            onDismissRequest = { showSupportDialog = false },
-            confirmButton = {
-                TextButton(onClick = { showSupportDialog = false }) {
-                    Text(stringResource(R.string.close))
-                }
-            },
-            title = { Text(stringResource(R.string.support_me)) },
-            text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = stringResource(R.string.support_qris_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Image(
-                        painter = painterResource(R.drawable.qris_support),
-                        contentDescription = stringResource(R.string.support_qris_desc),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 420.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White)
-                            .padding(12.dp)
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.support_qris_hint),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        )
     }
 
     TopAppBar(

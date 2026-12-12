@@ -90,6 +90,7 @@ import com.sonara.music.LocalPlayerConnection
 import com.sonara.music.R
 import com.sonara.music.constants.AiProviderKey
 import com.sonara.music.constants.AiSystemPromptKey
+import com.sonara.music.constants.AutoTranslateLyricsKey
 import com.sonara.music.constants.DeeplApiKey
 import com.sonara.music.constants.DeeplFormalityKey
 import com.sonara.music.constants.LyricsClickKey
@@ -112,6 +113,7 @@ import com.sonara.music.constants.TranslateModeKey
 import com.sonara.music.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
 import com.sonara.music.lyrics.LyricsSyncType
 import com.sonara.music.lyrics.LyricsTranslationHelper
+import com.sonara.music.lyrics.TranslationDefaults
 import com.sonara.music.lyrics.LyricsUtils.findActiveLineIndices
 import com.sonara.music.lyrics.rememberLyricsPlayhead
 import com.sonara.music.ui.component.shimmer.ShimmerHost
@@ -162,7 +164,7 @@ fun ExperimentalLyrics(
     val listenTogetherManager = LocalListenTogetherManager.current
     val isGuest = listenTogetherManager?.isInRoom == true && !listenTogetherManager.isHost
 
-    val lyricsTextPosition by rememberEnumPreference(LyricsTextPositionKey, LyricsPosition.CENTER)
+    val lyricsTextPosition by rememberEnumPreference(LyricsTextPositionKey, LyricsPosition.LEFT)
     val changeLyrics by rememberPreference(LyricsClickKey, true)
     val romanizeLyricsList = rememberPreference(LyricsRomanizeList, "")
     val romanizeAsMain by rememberPreference(LyricsRomanizeAsMainKey, false)
@@ -174,18 +176,20 @@ fun ExperimentalLyrics(
     // AI Translation Preferences
     val openRouterApiKey by rememberPreference(OpenRouterApiKey, "")
     val deeplApiKey by rememberPreference(DeeplApiKey, "")
-    val aiProvider by rememberPreference(AiProviderKey, "OpenRouter")
+    val aiProvider by rememberPreference(AiProviderKey, TranslationDefaults.DEFAULT_PROVIDER)
     val openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, OpenRouterDefaultBaseUrl)
     val openRouterModel by rememberPreference(OpenRouterModelKey, OpenRouterDefaultModel)
-    val translateLanguage by rememberPreference(TranslateLanguageKey, "en")
+    val translateLanguage by rememberPreference(TranslateLanguageKey, TranslationDefaults.deviceLanguage())
     val translateMode by rememberPreference(TranslateModeKey, "Literal")
     val deeplFormality by rememberPreference(DeeplFormalityKey, "default")
     val aiSystemPrompt by rememberPreference(AiSystemPromptKey, "")
+    val autoTranslateLyrics by rememberPreference(AutoTranslateLyricsKey, true)
     
     val scope = rememberCoroutineScope()
 
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
     val translationStatus by LyricsTranslationHelper.status.collectAsStateWithLifecycle()
+    val hasActiveTranslations by LyricsTranslationHelper.hasActiveTranslations.collectAsStateWithLifecycle()
     val currentLyricsEntity by playerConnection.currentLyrics.collectAsStateWithLifecycle(initialValue = null)
     var lastValidLyricsEntity by remember { mutableStateOf<com.sonara.music.db.entities.LyricsEntity?>(null) }
     
@@ -270,7 +274,8 @@ fun ExperimentalLyrics(
     ) {
         LyricsTranslationHelper.manualTrigger.collectLatest {
             val effectiveApiKey = if (aiProvider == "DeepL") deeplApiKey else openRouterApiKey
-            if (showLyrics && lines.isNotEmpty() && effectiveApiKey.isNotBlank()) {
+            val canTranslate = effectiveApiKey.isNotBlank() || TranslationDefaults.isKeyless(aiProvider)
+            if (showLyrics && lines.isNotEmpty() && canTranslate) {
                 LyricsTranslationHelper.translateLyrics(
                     lyrics = lines,
                     targetLanguage = translateLanguage,
@@ -288,12 +293,43 @@ fun ExperimentalLyrics(
                     database = database,
                     systemPrompt = aiSystemPrompt,
                 )
-            } else if (effectiveApiKey.isBlank()) {
+            } else if (!canTranslate) {
                 Toast.makeText(context, context.getString(R.string.ai_api_key_required), Toast.LENGTH_SHORT).show()
             }
         }
     }
     
+    // NABEAT: translate automatically (like "Translated automatically" in Resona) when lyrics
+    // load and no stored translation exists for the chosen language. Keyless by default.
+    LaunchedEffect(showLyrics, lines, lyricsEntity?.id, translateLanguage, aiProvider, autoTranslateLyrics) {
+        val entity = lyricsEntity
+        if (!autoTranslateLyrics || !showLyrics || lines.isEmpty() || entity == null) return@LaunchedEffect
+        if (entity.lyrics == LYRICS_NOT_FOUND) return@LaunchedEffect
+        val effectiveApiKey = if (aiProvider == "DeepL") deeplApiKey else openRouterApiKey
+        if (effectiveApiKey.isBlank() && !TranslationDefaults.isKeyless(aiProvider)) return@LaunchedEffect
+        val storedForLanguage = entity.translatedLyrics.isNotBlank() && entity.translationLanguage == translateLanguage
+        if (storedForLanguage) return@LaunchedEffect
+        delay(600L) // let loadTranslationsFromDatabase / cache fill first
+        if (lines.any { !it.translatedTextFlow.value.isNullOrBlank() }) return@LaunchedEffect
+        LyricsTranslationHelper.translateLyrics(
+            lyrics = lines,
+            targetLanguage = translateLanguage,
+            apiKey = openRouterApiKey,
+            baseUrl = openRouterBaseUrl,
+            model = openRouterModel,
+            mode = translateMode,
+            scope = scope,
+            context = context,
+            provider = aiProvider,
+            deeplApiKey = deeplApiKey,
+            deeplFormality = deeplFormality,
+            useStreaming = true,
+            songId = currentSong?.id ?: "",
+            database = database,
+            systemPrompt = aiSystemPrompt,
+        )
+    }
+
     LaunchedEffect(lines) {
         LyricsTranslationHelper.clearTranslationsTrigger.collectLatest {
             lines.forEach { it.translatedTextFlow.value = null }
@@ -713,20 +749,38 @@ fun ExperimentalLyrics(
                         }
                     }
             ) {
-                if (isLyricsProviderShown) {
-                    val targetProviderBase = anchorY + (positions[0] ?: 0f) - with(density) { 32.dp.toPx() }
-                    val animatedProviderBase by animateFloatAsState(
-                        targetValue = targetProviderBase,
+                // NABEAT: Resona-style footer after the last line — provider, "translated
+                // automatically" note and a rights note — instead of a label above line 1.
+                if (mergedLyricsList.isNotEmpty() && !isSelectionModeActive) {
+                    val lastIndex = mergedLyricsList.size - 1
+                    val lastHeightPx = itemHeights[lastIndex]?.toFloat() ?: lineHeightPx
+                    val targetFooterBase = anchorY +
+                        positions.getOrDefault(lastIndex, (lastIndex - activeListIndex) * lineHeightPx) +
+                        lastHeightPx + with(density) { 28.dp.toPx() }
+                    val frozenFooter = remember { mutableFloatStateOf(targetFooterBase) }
+                    LaunchedEffect(isAutoScrollEnabled, targetFooterBase, isInitialLayout) {
+                        if (isAutoScrollEnabled || isInitialLayout) frozenFooter.floatValue = targetFooterBase
+                    }
+                    val animatedFooterBase by animateFloatAsState(
+                        targetValue = if (isAutoScrollEnabled) targetFooterBase else frozenFooter.floatValue,
                         animationSpec = if (isInitialLayout || !isAutoScrollEnabled) snap()
                         else {
                             tween(750, 0, FastOutSlowInEasing)
                         },
-                        label = "lyricsProviderOffset"
+                        label = "lyricsFooterOffset"
                     )
-                    Text(
-                        text = stringResource(R.string.lyrics_from_provider, lyricsEntity.provider),
-                        fontSize = 12.sp, color = expressiveAccent.copy(alpha = 0.6f),
-                        modifier = Modifier.fillMaxWidth().offset { IntOffset(0, (animatedProviderBase + userManualOffset).roundToInt()) }.padding(horizontal = 24.dp, vertical = 4.dp)
+                    LyricsFooter(
+                        provider = if (isLyricsProviderShown) lyricsEntity?.provider else null,
+                        showTranslatedNote = hasActiveTranslations,
+                        textColor = expressiveAccent,
+                        lyricsTextPosition = lyricsTextPosition,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .layout { m, c ->
+                                val p = m.measure(c.copy(maxHeight = Constraints.Infinity))
+                                layout(p.width, 0) { p.place(0, 0) }
+                            }
+                            .offset { IntOffset(0, (animatedFooterBase + userManualOffset).roundToInt()) }
                     )
                 }
 

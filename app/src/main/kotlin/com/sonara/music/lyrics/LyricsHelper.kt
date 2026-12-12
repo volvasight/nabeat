@@ -140,7 +140,8 @@ constructor(
                             val rawLyrics = rawResult?.getOrNull() ?: return@async null
                             val filtered = LyricsUtils.filterLyricsCreditLines(rawLyrics)
                             val isExactIdSource = provider.name.equals("BetterLyrics", ignoreCase = true) ||
-                                provider.name.equals("Zemer", ignoreCase = true)
+                                provider.name.equals("Zemer", ignoreCase = true) ||
+                                provider.name.equals(LrcRedLyricsProvider.NAME, ignoreCase = true)
                             val evaluation = LyricsQualityAnalyzer.evaluateCandidate(
                                 rawLyrics = filtered,
                                 providerName = provider.name,
@@ -265,7 +266,8 @@ constructor(
                                     totalProviders = enabledProviders.size,
                                     trackDurationSec = duration,
                                     isExactVideoIdSource = provider.name.equals("BetterLyrics", ignoreCase = true) ||
-                                        provider.name.equals("Zemer", ignoreCase = true),
+                                        provider.name.equals("Zemer", ignoreCase = true) ||
+                                        provider.name.equals(LrcRedLyricsProvider.NAME, ignoreCase = true),
                                 )
                                 if (eval.isValid) {
                                     val result = LyricsResult(provider.name, filteredLyrics)

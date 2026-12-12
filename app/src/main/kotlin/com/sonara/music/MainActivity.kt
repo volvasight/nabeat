@@ -178,6 +178,8 @@ import com.sonara.music.constants.PureBlackKey
 import com.sonara.music.constants.SYSTEM_DEFAULT
 import com.sonara.music.constants.SelectedThemeColorKey
 import com.sonara.music.constants.SimpMusicMigrationDoneKey
+import com.sonara.music.constants.LrcRedFirstMigrationDoneKey
+import com.sonara.music.lyrics.LrcRedLyricsProvider
 import com.sonara.music.constants.SlimNavBarHeight
 import com.sonara.music.constants.SlimNavBarKey
 import com.sonara.music.constants.StopMusicOnTaskClearKey
@@ -589,6 +591,23 @@ class MainActivity : FragmentActivity() {
                     }
                     settings[SimpMusicMigrationDoneKey] = true
                     settings[LastSeenVersionKey] = currentVersion
+                }
+            }
+
+            // NABEAT 1.1.0: put lrc.red first for installs that already saved a provider order.
+            // Fresh installs (blank order) get it first from the default order.
+            if (preferences[LrcRedFirstMigrationDoneKey] != true) {
+                safeDataStoreEdit { settings ->
+                    val currentOrder = settings[LyricsProviderOrderKey] ?: ""
+                    if (currentOrder.isNotBlank()) {
+                        val rest = currentOrder
+                            .split(",")
+                            .map { it.trim() }
+                            .filter { it.isNotBlank() && it != LrcRedLyricsProvider.NAME }
+                        settings[LyricsProviderOrderKey] =
+                            (listOf(LrcRedLyricsProvider.NAME) + rest).joinToString(",")
+                    }
+                    settings[LrcRedFirstMigrationDoneKey] = true
                 }
             }
 

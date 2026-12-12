@@ -10,6 +10,7 @@ import com.sonara.music.db.MusicDatabase
 import com.sonara.music.db.entities.LyricsEntity
 import com.sonara.music.db.entities.SongEntity
 import com.sonara.music.api.DeepLService
+import com.sonara.music.api.GoogleTranslateService
 import com.sonara.music.api.OpenRouterService
 import com.sonara.music.api.OpenRouterStreamingService
 import kotlinx.coroutines.CoroutineScope
@@ -174,7 +175,7 @@ object LyricsTranslationHelper {
         mode: String,
         scope: CoroutineScope,
         context: Context,
-        provider: String = "OpenRouter",
+        provider: String = TranslationDefaults.DEFAULT_PROVIDER,
         deeplApiKey: String = "",
         deeplFormality: String = "default",
         useStreaming: Boolean = true,
@@ -193,7 +194,7 @@ object LyricsTranslationHelper {
                 try {
                     // Validate inputs
                     val effectiveApiKey = if (provider == "DeepL") deeplApiKey else apiKey
-                    if (effectiveApiKey.isBlank()) {
+                    if (effectiveApiKey.isBlank() && !TranslationDefaults.isKeyless(provider)) {
                         _status.value = TranslationStatus.Error(context.getString(com.sonara.music.R.string.ai_error_api_key_required))
                         return@launch
                     }
@@ -275,7 +276,13 @@ object LyricsTranslationHelper {
                             ?: targetLanguage
 
                     val result =
-                        if (provider == "DeepL") {
+                        if (TranslationDefaults.isKeyless(provider)) {
+                            Timber.d("Using keyless Google Translate for lyrics")
+                            GoogleTranslateService.translate(
+                                text = fullText,
+                                targetLanguage = targetLanguage,
+                            )
+                        } else if (provider == "DeepL") {
                             Timber.d("Using DeepL for translation")
                             // DeepL only supports translation mode
                             DeepLService.translate(

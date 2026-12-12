@@ -48,6 +48,9 @@ val githubRepo = System.getenv("REGA_GITHUB_REPO")
     ?: detectedRepo?.second
     ?: regaProperties.getProperty("rega.github.repo")
     ?: "nabeat"
+val contactEmail = (System.getenv("REGA_CONTACT_EMAIL")
+    ?: regaProperties.getProperty("rega.contact.email")
+    ?: "").trim().replace("\"", "")
 val websiteUrl = System.getenv("REGA_WEBSITE_URL")
     ?: regaProperties.getProperty("rega.website.url")
     ?: "https://$githubOwner.github.io/$githubRepo/"
@@ -129,6 +132,7 @@ android {
         buildConfigField("String", "GITHUB_OWNER", "\"$githubOwner\"")
         buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
         buildConfigField("String", "WEBSITE_URL", "\"$websiteUrl\"")
+        buildConfigField("String", "CONTACT_EMAIL", "\"$contactEmail\"")
     }
 
     flavorDimensions += listOf("variant")

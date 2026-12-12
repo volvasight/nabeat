@@ -7,6 +7,7 @@ package com.sonara.music.lyrics
 
 object LyricsProviderRegistry {
     private val providerMap = mapOf(
+        LrcRedLyricsProvider.NAME to LrcRedLyricsProvider,
         "BetterLyrics" to BetterLyricsProvider,
         "Paxsenix" to PaxsenixLyricsProvider,
         "LrcLib" to LrcLibLyricsProvider,
@@ -37,6 +38,7 @@ object LyricsProviderRegistry {
     }
 
     fun getDefaultProviderOrder(): List<String> = listOf(
+        LrcRedLyricsProvider.NAME,
         "BetterLyrics",
         "LrcLib",
         "KuGou",

@@ -55,6 +55,9 @@ import com.sonara.music.constants.OpenRouterBaseUrlKey
 import com.sonara.music.constants.OpenRouterModelKey
 import com.sonara.music.constants.TranslateLanguageKey
 import com.sonara.music.constants.TranslateModeKey
+import com.sonara.music.lyrics.TranslationDefaults
+import com.sonara.music.constants.AutoTranslateLyricsKey
+import com.sonara.music.ui.component.glass.SonaraSwitch
 import com.sonara.music.ui.component.EnumDialog
 import com.sonara.music.ui.component.Material3SettingsGroup
 import com.sonara.music.ui.component.Material3SettingsItem
@@ -66,18 +69,21 @@ import com.sonara.music.ui.component.glass.regaTopAppBarColors
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AiSettings(navController: NavController) {
-    var aiProvider by rememberPreference(AiProviderKey, "OpenRouter")
+    var aiProvider by rememberPreference(AiProviderKey, TranslationDefaults.DEFAULT_PROVIDER)
     var openRouterApiKey by rememberPreference(OpenRouterApiKey, "")
     var openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, "https://openrouter.ai/api/v1/chat/completions")
     var openRouterModel by rememberPreference(OpenRouterModelKey, "google/gemini-2.5-flash-lite")
-    var translateLanguage by rememberPreference(TranslateLanguageKey, "en")
+    var translateLanguage by rememberPreference(TranslateLanguageKey, TranslationDefaults.deviceLanguage())
     var translateMode by rememberPreference(TranslateModeKey, "Literal")
     var deeplApiKey by rememberPreference(DeeplApiKey, "")
     var deeplFormality by rememberPreference(DeeplFormalityKey, "default")
     var aiSystemPrompt by rememberPreference(AiSystemPromptKey, "")
+    val googleProviderName = stringResource(R.string.ai_provider_google_name)
+    var autoTranslateLyrics by rememberPreference(AutoTranslateLyricsKey, true)
 
     val aiProviders =
         mapOf(
+            TranslationDefaults.PROVIDER_GOOGLE to "",
             "OpenRouter" to "https://openrouter.ai/api/v1/chat/completions",
             "OpenAI" to "https://api.openai.com/v1/chat/completions",
             "Perplexity" to "https://api.perplexity.ai/chat/completions",
@@ -92,6 +98,7 @@ fun AiSettings(navController: NavController) {
 
     val providerHelpText =
         mapOf(
+            TranslationDefaults.PROVIDER_GOOGLE to stringResource(R.string.ai_provider_google_help),
             "OpenRouter" to stringResource(R.string.ai_provider_openrouter_help),
             "OpenAI" to stringResource(R.string.ai_provider_openai_help),
             "Perplexity" to stringResource(R.string.ai_provider_perplexity_help),
@@ -164,6 +171,7 @@ fun AiSettings(navController: NavController) {
                 ),
             "DeepL" to listOf(),
             "Custom" to listOf(),
+            TranslationDefaults.PROVIDER_GOOGLE to listOf(),
         )
 
     val commonModels = modelsByProvider[aiProvider] ?: listOf()
@@ -289,7 +297,7 @@ fun AiSettings(navController: NavController) {
             onDismiss = { showProviderDialog = false },
             onSelect = {
                 aiProvider = it
-                if (it != "Custom" && it != "DeepL") {
+                if (it != "Custom" && it != "DeepL" && !TranslationDefaults.isKeyless(it)) {
                     openRouterBaseUrl = aiProviders[it] ?: ""
                 } else {
                     openRouterBaseUrl = ""
@@ -307,7 +315,7 @@ fun AiSettings(navController: NavController) {
             title = stringResource(R.string.ai_provider),
             current = aiProvider,
             values = aiProviders.keys.toList(),
-            valueText = { it },
+            valueText = { if (TranslationDefaults.isKeyless(it)) googleProviderName else it },
         )
     }
 
@@ -500,7 +508,7 @@ fun AiSettings(navController: NavController) {
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.explore_outlined),
                         title = { Text(stringResource(R.string.ai_provider)) },
-                        description = { Text(aiProvider) },
+                        description = { Text(if (TranslationDefaults.isKeyless(aiProvider)) googleProviderName else aiProvider) },
                         onClick = { showProviderDialog = true },
                         trailingContent = {
                             IconButton(onClick = { showProviderHelpDialog = true }) {
@@ -531,7 +539,16 @@ fun AiSettings(navController: NavController) {
             title = stringResource(R.string.ai_setup_guide),
             items =
                 buildList {
-                    if (aiProvider == "DeepL") {
+                    if (TranslationDefaults.isKeyless(aiProvider)) {
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.info),
+                                title = { Text(stringResource(R.string.ai_no_key_needed)) },
+                                description = { Text(stringResource(R.string.ai_provider_google_help)) },
+                                onClick = { showProviderDialog = true },
+                            ),
+                        )
+                    } else if (aiProvider == "DeepL") {
                         add(
                             Material3SettingsItem(
                                 icon = painterResource(R.drawable.key),
@@ -600,7 +617,7 @@ fun AiSettings(navController: NavController) {
             title = stringResource(R.string.ai_translation_mode),
             items =
                 buildList {
-                    if (aiProvider != "DeepL") {
+                    if (aiProvider != "DeepL" && !TranslationDefaults.isKeyless(aiProvider)) {
                         add(
                             Material3SettingsItem(
                                 icon = painterResource(R.drawable.translate),
@@ -645,6 +662,20 @@ fun AiSettings(navController: NavController) {
                             ),
                         )
                     }
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.translate),
+                            title = { Text(stringResource(R.string.lyrics_auto_translate)) },
+                            description = { Text(stringResource(R.string.lyrics_auto_translate_desc)) },
+                            onClick = { autoTranslateLyrics = !autoTranslateLyrics },
+                            trailingContent = {
+                                SonaraSwitch(
+                                    checked = autoTranslateLyrics,
+                                    onCheckedChange = { autoTranslateLyrics = it },
+                                )
+                            },
+                        ),
+                    )
                     add(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.language),

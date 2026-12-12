@@ -292,4 +292,25 @@
     <string name="show_audio_visualizer">Visualizer audio</string>
     <string name="show_audio_visualizer_desc">Tampilkan spektrum Liquid Glass real-time di pemutar</string>
     <string name="crop_apply">Terapkan</string>
+    <!-- NABEAT v1.1.0: Resona-style layout + keyless lyrics translation -->
+    <string name="ai_provider_google_name">Google Translate (tanpa kunci)</string>
+    <string name="ai_provider_google_help">Gratis dan tanpa kunci API. Memakai layanan web Google Translate publik, langsung jalan.</string>
+    <string name="ai_no_key_needed">Tidak perlu kunci API</string>
+    <string name="lyrics_auto_translate">Terjemahkan lirik otomatis</string>
+    <string name="lyrics_auto_translate_desc">Tampilkan terjemahan di bawah tiap baris saat lirik dimuat</string>
+    <string name="lyrics_translate_into">Terjemahkan ke</string>
+    <string name="lyrics_translated_automatically">Diterjemahkan otomatis, mungkin tidak persis</string>
+    <string name="lyrics_rights_note">Lirik adalah milik penulis lagu dan penerbitnya, ditampilkan hanya untuk penggunaan pribadi.</string>
+    <string name="up_next">Berikutnya</string>
+    <string name="playing_from">Diputar dari %s</string>
+    <string name="sleep_timer_remaining">Berhenti dalam %s</string>
+    <string name="sleep_timer_turn_off">Matikan timer</string>
+    <string name="settings_section_lyrics">Lirik</string>
+    <string name="settings_sign_in">Masuk</string>
+    <string name="settings_sign_in_desc">Masuk ke YouTube Music untuk menyinkronkan koleksimu</string>
+    <string name="settings_account_desc">Akun YouTube Music kamu</string>
+    <string name="settings_translation_provider_desc">Penyedia, model, dan kunci API (opsional)</string>
+    <string name="settings_more_player_desc">Gapless, antrean, lewati hening, video, dan lainnya</string>
+    <string name="settings_streaming_quality">Streaming</string>
+    <string name="settings_about_licenses">Tentang &amp; lisensi</string>
 </resources>

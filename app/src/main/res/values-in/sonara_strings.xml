@@ -168,6 +168,8 @@
     <string name="sync_playlist_desc">Sinkronkan daftar putar ini dengan YouTube Music</string>
     <string name="primary_color_style">Warna primer</string>
     <string name="tertiary_color_style">Warna tersier</string>
+    <string name="enable_lrc_red">Aktifkan penyedia lirik lrc.red</string>
+    <string name="enable_lrc_red_desc">Lirik sinkron per kata untuk jutaan lagu dari lrc.red (dipakai pertama)</string>
     <string name="enable_better_lyrics">Aktifkan penyedia lirik Better Lyrics</string>
     <string name="enable_better_lyrics_desc">Lirik sinkron per suku kata untuk semua lagu, cocok untuk karaoke</string>
     <string name="auto_scroll">Sinkron Ulang</string>

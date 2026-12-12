@@ -627,6 +627,30 @@ fun PlayerMenu(
                                 onClick = { showListenTogetherDialog = true },
                             ),
                         )
+                        // NABEAT: Share moved here from the old player dock row.
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(text = stringResource(R.string.share)) },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.share),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                },
+                                onClick = {
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(
+                                            Intent.EXTRA_TEXT,
+                                            "https://music.youtube.com/watch?v=${mediaMetadata.id}",
+                                        )
+                                    }
+                                    context.startActivity(Intent.createChooser(shareIntent, null))
+                                    onDismiss()
+                                },
+                            ),
+                        )
                         if (isListenTogetherGuest) {
                             add(
                                 Material3MenuItemData(

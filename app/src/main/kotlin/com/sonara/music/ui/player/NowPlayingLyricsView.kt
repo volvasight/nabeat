@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -72,6 +73,7 @@ import com.sonara.music.ui.component.glass.RegaLiquidGlass
 import com.sonara.music.ui.component.glass.RegaPlayButton
 import com.sonara.music.ui.menu.LyricsMenu
 import com.sonara.music.ui.theme.LocalRegaColors
+import com.sonara.music.ui.theme.NabeatTokens
 import com.sonara.music.ui.theme.LocalTabularTimeStyle
 import com.sonara.music.utils.rememberPreference
 import kotlinx.coroutines.delay
@@ -95,6 +97,9 @@ internal fun NowPlayingLyricsView(
     canSkipPrev: Boolean,
     canSkipNext: Boolean,
     modifier: Modifier = Modifier,
+    isFavorite: Boolean = false,
+    onToggleLike: () -> Unit = {},
+    bottomControls: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val database = LocalDatabase.current
@@ -106,28 +111,8 @@ internal fun NowPlayingLyricsView(
     val (experimentalLyrics) = rememberPreference(ExperimentalLyricsKey, defaultValue = true)
 
     var showOffsetBar by rememberSaveable { mutableStateOf(false) }
-    var controlsVisible by remember { mutableStateOf(true) }
-    var interactionSignal by remember { mutableIntStateOf(0) }
-
-    val wakeControls = remember {
-        {
-            controlsVisible = true
-            interactionSignal += 1
-        }
-    }
-
-    LaunchedEffect(interactionSignal, isPlaying, showOffsetBar) {
-        if (isPlaying && !showOffsetBar) {
-            delay(3600L)
-            controlsVisible = false
-        } else {
-            controlsVisible = true
-        }
-    }
-
     val adjustOffset: (Int) -> Unit = remember(currentSong, lyricsOffset) {
         { deltaMs ->
-            wakeControls()
             currentSong?.song?.let { song ->
                 val nextOffset = (song.lyricsOffset + deltaMs).coerceIn(-5000, 5000)
                 database.query {
@@ -139,7 +124,6 @@ internal fun NowPlayingLyricsView(
 
     val resetOffset: () -> Unit = remember(currentSong) {
         {
-            wakeControls()
             currentSong?.song?.let { song ->
                 database.query {
                     upsert(song.copy(lyricsOffset = 0))
@@ -148,281 +132,235 @@ internal fun NowPlayingLyricsView(
         }
     }
 
-    Box(
+    // NABEAT (Resona layout): fixed header row, lyrics in the middle, and the same slider +
+    // controls + Lyrics/Queue/Sleep timer tabs as the main player pinned at the bottom.
+    Column(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
-            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-            .pointerInput(Unit) {
-                detectTapGestures(onTap = { wakeControls() })
-            },
+            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            AnimatedVisibility(
-                visible = controlsVisible,
-                enter = fadeIn() + slideInVertically { -it / 2 },
-                exit = fadeOut() + slideOutVertically { -it / 2 },
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            RegaIconButton(
+                onClick = onBackToMain,
+                size = 40.dp,
+                containerColor = Color.Transparent,
+                borderColor = Color.Transparent,
+                contentColor = textColor,
+                contentDescription = stringResource(R.string.back_to_player),
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                    ) {
-                        RegaIconButton(
-                            onClick = onBackToMain,
-                            size = 40.dp,
-                            containerColor = regaColors.glassTint,
-                            borderColor = regaColors.glassBorder,
-                            contentColor = textColor,
-                            contentDescription = stringResource(R.string.back_to_player),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.arrow_back),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { onBackToMain() }
-                                .padding(vertical = 2.dp),
-                        ) {
-                            if (!mediaMetadata?.thumbnailUrl.isNullOrBlank()) {
-                                AsyncImage(
-                                    model = mediaMetadata.thumbnailUrl,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(RoundedCornerShape(8.dp)),
-                                )
-                                Spacer(Modifier.width(10.dp))
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = mediaMetadata?.title.orEmpty(),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = textColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 2000),
-                                )
-                                Text(
-                                    text = mediaMetadata?.artists?.joinToString(", ") { it.name }.orEmpty(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = textColor.copy(alpha = 0.72f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-
-                        RegaLiquidGlass(
-                            modifier = Modifier
-                                .height(36.dp)
-                                .clip(CircleShape)
-                                .clickable {
-                                    wakeControls()
-                                    showOffsetBar = !showOffsetBar
-                                },
-                            shape = CircleShape,
-                            borderColor = if (showOffsetBar) textColor.copy(alpha = 0.55f) else regaColors.glassBorder,
-                            style = RegaGlassStyle.preset(
-                                material = RegaGlassMaterial.Thin,
-                                tint = regaColors.glassTint,
-                                borderRadius = 18.dp,
-                                elevation = 4.dp,
-                            ),
-                        ) {
-                            Text(
-                                text = "${if (lyricsOffset >= 0) "+" else ""}${lyricsOffset}ms",
-                                style = LocalTabularTimeStyle.current.copy(
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                                color = textColor,
-                                modifier = Modifier.padding(horizontal = 10.dp),
-                            )
-                        }
-
-                        RegaIconButton(
-                            onClick = {
-                                wakeControls()
-                                mediaMetadata?.let { meta ->
-                                    menuState.show {
-                                        LyricsMenu(
-                                            lyricsProvider = { lyricsEntity },
-                                            songProvider = { currentSong?.song },
-                                            mediaMetadataProvider = { meta },
-                                            onDismiss = menuState::dismiss,
-                                            onShowOffsetDialog = onShowOffsetDialog,
-                                        )
-                                    }
-                                }
-                            },
-                            size = 40.dp,
-                            containerColor = regaColors.glassTint,
-                            borderColor = regaColors.glassBorder,
-                            contentColor = textColor,
-                            contentDescription = stringResource(R.string.more_options),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.more_vert),
-                                contentDescription = null,
-                                modifier = Modifier.size(19.dp),
-                            )
-                        }
-                    }
-
-                    AnimatedVisibility(visible = showOffsetBar) {
-                        RegaLiquidGlass(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            borderColor = regaColors.glassBorder,
-                            style = RegaGlassStyle.preset(
-                                material = RegaGlassMaterial.Thin,
-                                tint = regaColors.glassTint,
-                                borderRadius = 18.dp,
-                                elevation = 6.dp,
-                            ),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                            ) {
-                                OffsetAdjustPill(label = "-100", textColor = textColor) { adjustOffset(-100) }
-                                OffsetAdjustPill(label = "-50", textColor = textColor) { adjustOffset(-50) }
-                                OffsetAdjustPill(
-                                    label = stringResource(R.string.lyrics_offset_reset),
-                                    textColor = textColor,
-                                    onClick = resetOffset,
-                                )
-                                OffsetAdjustPill(label = "+50", textColor = textColor) { adjustOffset(50) }
-                                OffsetAdjustPill(label = "+100", textColor = textColor) { adjustOffset(100) }
-                            }
-                        }
-                    }
-                }
+                Icon(
+                    painter = painterResource(R.drawable.expand_more),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                )
             }
 
-            Box(
+            if (!mediaMetadata?.thumbnailUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = mediaMetadata.thumbnailUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(NabeatTokens.SmallArtworkShape)
+                        .clickable { onBackToMain() },
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onBackToMain() }
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
             ) {
-                InlineLyricsView(
-                    mediaMetadata = mediaMetadata,
-                    showLyrics = true,
-                    sliderPositionProvider = sliderPositionProvider,
-                    useExperimentalLyrics = experimentalLyrics,
-                    onUserInteraction = wakeControls,
+                Text(
+                    text = mediaMetadata?.title.orEmpty(),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = textColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 2000),
+                )
+                Text(
+                    text = mediaMetadata?.artists?.joinToString(", ") { it.name }.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = textColor.copy(alpha = 0.66f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            RegaIconButton(
+                onClick = onToggleLike,
+                size = 40.dp,
+                containerColor = Color.Transparent,
+                borderColor = Color.Transparent,
+                contentColor = if (isFavorite) NabeatTokens.accent() else textColor,
+                contentDescription = stringResource(if (isFavorite) R.string.action_remove_like else R.string.like),
+            ) {
+                Icon(
+                    painter = painterResource(if (isFavorite) R.drawable.favorite else R.drawable.favorite_border),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+
+            // Sync offset (kept from Sonara): tap to show the quick -100/-50/reset/+50/+100 bar.
+            RegaIconButton(
+                onClick = { showOffsetBar = !showOffsetBar },
+                size = 40.dp,
+                containerColor = if (showOffsetBar) textColor.copy(alpha = 0.14f) else Color.Transparent,
+                borderColor = Color.Transparent,
+                contentColor = textColor,
+                contentDescription = stringResource(R.string.lyrics_offset),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.timer),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+
+            RegaIconButton(
+                onClick = {
+                    mediaMetadata?.let { meta ->
+                        menuState.show {
+                            LyricsMenu(
+                                lyricsProvider = { lyricsEntity },
+                                songProvider = { currentSong?.song },
+                                mediaMetadataProvider = { meta },
+                                onDismiss = menuState::dismiss,
+                                onShowOffsetDialog = onShowOffsetDialog,
+                            )
+                        }
+                    }
+                },
+                size = 40.dp,
+                containerColor = Color.Transparent,
+                borderColor = Color.Transparent,
+                contentColor = textColor,
+                contentDescription = stringResource(R.string.more_options),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.more_vert),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
 
-        AnimatedVisibility(
-            visible = controlsVisible,
-            enter = fadeIn() + slideInVertically { it },
-            exit = fadeOut() + slideOutVertically { it },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-        ) {
+        AnimatedVisibility(visible = showOffsetBar) {
             RegaLiquidGlass(
-                shape = CircleShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                shape = RoundedCornerShape(8.dp),
                 borderColor = regaColors.glassBorder,
                 style = RegaGlassStyle.preset(
-                    material = RegaGlassMaterial.Regular,
+                    material = RegaGlassMaterial.Thin,
                     tint = regaColors.glassTint,
-                    borderRadius = 32.dp,
-                    elevation = 10.dp,
+                    borderRadius = 18.dp,
+                    elevation = 6.dp,
                 ),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
-                    RegaIconButton(
-                        onClick = {
-                            wakeControls()
-                            onPrev()
-                        },
-                        enabled = canSkipPrev && !isListenTogetherGuest,
-                        size = 40.dp,
-                        containerColor = Color.Transparent,
-                        borderColor = Color.Transparent,
-                        contentColor = textColor,
-                        contentDescription = stringResource(R.string.previous),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.skip_previous),
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-
-                    RegaPlayButton(
-                        isPlaying = isPlaying,
-                        onClick = {
-                            wakeControls()
-                            onPlayPause()
-                        },
-                        size = 46.dp,
-                        containerColor = primaryButtonColor,
-                        iconColor = primaryIconColor,
-                        contentDescription = stringResource(R.string.play_pause),
+                    OffsetAdjustPill(label = "-100", textColor = textColor) { adjustOffset(-100) }
+                    OffsetAdjustPill(label = "-50", textColor = textColor) { adjustOffset(-50) }
+                    OffsetAdjustPill(
+                        label = "${stringResource(R.string.lyrics_offset_reset)} (${if (lyricsOffset >= 0) "+" else ""}${lyricsOffset}ms)",
+                        textColor = textColor,
+                        onClick = resetOffset,
                     )
+                    OffsetAdjustPill(label = "+50", textColor = textColor) { adjustOffset(50) }
+                    OffsetAdjustPill(label = "+100", textColor = textColor) { adjustOffset(100) }
+                }
+            }
+        }
 
-                    RegaIconButton(
-                        onClick = {
-                            wakeControls()
-                            onNext()
-                        },
-                        enabled = canSkipNext && !isListenTogetherGuest,
-                        size = 40.dp,
-                        containerColor = Color.Transparent,
-                        borderColor = Color.Transparent,
-                        contentColor = textColor,
-                        contentDescription = stringResource(R.string.next),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.skip_next),
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            InlineLyricsView(
+                mediaMetadata = mediaMetadata,
+                showLyrics = true,
+                sliderPositionProvider = sliderPositionProvider,
+                useExperimentalLyrics = experimentalLyrics,
+                onUserInteraction = {},
+            )
+        }
 
-                    RegaIconButton(
-                        onClick = {
-                            wakeControls()
-                            onOpenQueue()
-                        },
-                        size = 40.dp,
-                        containerColor = Color.Transparent,
-                        borderColor = Color.Transparent,
-                        contentColor = textColor,
-                        contentDescription = stringResource(R.string.queue),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.queue_music),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+        if (bottomControls != null) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp, bottom = 10.dp),
+            ) {
+                bottomControls()
+            }
+        } else {
+            // Fallback (no shared controls supplied): compact transport row.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+            ) {
+                RegaIconButton(
+                    onClick = onPrev,
+                    enabled = canSkipPrev && !isListenTogetherGuest,
+                    size = 44.dp,
+                    containerColor = Color.Transparent,
+                    borderColor = Color.Transparent,
+                    contentColor = textColor,
+                    contentDescription = stringResource(R.string.previous),
+                ) {
+                    Icon(painterResource(R.drawable.skip_previous), null, Modifier.size(24.dp))
+                }
+                NabeatPlayButton(
+                    isPlaying = isPlaying,
+                    onClick = onPlayPause,
+                    size = 56.dp,
+                )
+                RegaIconButton(
+                    onClick = onNext,
+                    enabled = canSkipNext && !isListenTogetherGuest,
+                    size = 44.dp,
+                    containerColor = Color.Transparent,
+                    borderColor = Color.Transparent,
+                    contentColor = textColor,
+                    contentDescription = stringResource(R.string.next),
+                ) {
+                    Icon(painterResource(R.drawable.skip_next), null, Modifier.size(24.dp))
+                }
+                RegaIconButton(
+                    onClick = onOpenQueue,
+                    size = 44.dp,
+                    containerColor = Color.Transparent,
+                    borderColor = Color.Transparent,
+                    contentColor = textColor,
+                    contentDescription = stringResource(R.string.queue),
+                ) {
+                    Icon(painterResource(R.drawable.queue_music), null, Modifier.size(22.dp))
                 }
             }
         }

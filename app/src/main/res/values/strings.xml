@@ -355,4 +355,25 @@
     <string name="show_audio_visualizer">Audio visualizer</string>
     <string name="show_audio_visualizer_desc">Display real-time Liquid Glass spectrum bars in the player</string>
     <string name="crop_apply">Apply</string>
+    <!-- NABEAT v1.1.0: Resona-style layout + keyless lyrics translation -->
+    <string name="ai_provider_google_name">Google Translate (no key)</string>
+    <string name="ai_provider_google_help">Free and keyless. Uses the public Google Translate web service, works out of the box.</string>
+    <string name="ai_no_key_needed">No API key needed</string>
+    <string name="lyrics_auto_translate">Translate lyrics automatically</string>
+    <string name="lyrics_auto_translate_desc">Show a translation under each line when lyrics load</string>
+    <string name="lyrics_translate_into">Translate into</string>
+    <string name="lyrics_translated_automatically">Translated automatically, it may not be exact</string>
+    <string name="lyrics_rights_note">Lyrics belong to their songwriters and publishers and are shown for personal use only.</string>
+    <string name="up_next">Up next</string>
+    <string name="playing_from">Playing from %s</string>
+    <string name="sleep_timer_remaining">Stops in %s</string>
+    <string name="sleep_timer_turn_off">Turn off timer</string>
+    <string name="settings_section_lyrics">Lyrics</string>
+    <string name="settings_sign_in">Sign in</string>
+    <string name="settings_sign_in_desc">Sign in to YouTube Music to sync your library</string>
+    <string name="settings_account_desc">Your YouTube Music account</string>
+    <string name="settings_translation_provider_desc">Provider, model and API keys (optional)</string>
+    <string name="settings_more_player_desc">Gapless, queue, skip silence, video and more</string>
+    <string name="settings_streaming_quality">Streaming</string>
+    <string name="settings_about_licenses">About &amp; licenses</string>
 </resources>

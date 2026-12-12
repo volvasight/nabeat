@@ -1,3 +1,20 @@
+---v1.1.0
+# NABEAT 1.1.0
+
+New Resona-style layout for the player and lyrics, lyrics translation that works out of the box, and a flat settings list
+
+## Highlights
+- Lyrics: big bold left-aligned lines with word-by-word fill; each line's translation sits right under it in smaller italic, the current line's translation tinted with the accent colour
+- Lyrics translation now works without any API key (Google Translate web, adapted from Metrolist, GPL-3.0) and translates automatically into your device language; AI providers (OpenRouter, DeepL, …) are still available in settings
+- New lyrics source lrc.red (word-synced lyrics for ~30 million songs), used first; SONARA's providers stay as fallbacks. Existing installs get lrc.red moved to the top once. The footer after the last line says which provider was used ("Lyrics from lrc.red" links to lrc.red), notes when the translation is automatic, and adds a rights note
+- Player: accent line above the title, title and artist on the left with a heart on the right, large round play button with a soft glow, and a bottom row Lyrics · Queue · Sleep timer (the active one becomes a filled pill)
+- Lyrics screen: header with artwork, title, heart, sync offset and ⋮; the slider, controls and bottom row stay at the bottom
+- Queue: "Up next" with "Playing from …", Clear upcoming, and a floating Shuffle pill
+- Sleep timer: simple list of 5/10/15/30/45/60 minutes, End of song, Custom, and Turn off
+- Settings: one flat list (account, notifications, library, Appearance, Lyrics, Playback, Audio quality, Storage, Updates, About & licenses); every previous settings screen is still reachable
+- Share moved from the player dock to the ⋮ player menu
+- About page cleanup after the fork: volvasight as lead developer with credit to Arkrega/SONARA, upstream QRIS donation removed, website button opens the NABEAT repo
+
 ---v2.1.1
 # SONARA 2.1.1
 

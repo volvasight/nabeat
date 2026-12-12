@@ -127,3 +127,32 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+--------------------------------------------------------------------------------
+Metrolist — lyrics translation client
+https://github.com/MetrolistGroup/Metrolist
+Copyright (C) Metrolist contributors
+Licensed under the GNU General Public License v3.0 (GPL-3.0)
+
+NABEAT's keyless lyrics translation (app/src/main/kotlin/com/sonara/music/api/
+GoogleTranslateService.kt) is adapted from Metrolist's LyricsTranslationClient
+(batching with line markers, Google Translate web endpoint "client=gtx").
+It was rewritten for OkHttp/org.json and is distributed under GPL-3.0 as part
+of NABEAT. The endpoint is unofficial and not affiliated with Google.
+
+
+--------------------------------------------------------------------------------
+ArchiveTune lyrics library — lrc.red module
+https://github.com/rukamori/lyrics (lrcred/LrcRed.kt)
+ArchiveTune (2026) (C) Rukamori — github.com/rukamori
+Licensed under the GNU General Public License v3.0 (GPL-3.0)
+
+NABEAT's lrc.red lyrics provider (app/src/main/kotlin/com/sonara/music/lyrics/
+LrcRedLyricsProvider.kt) adapts that module's search, title/artist matching and
+duration filtering, wired into SONARA's LyricsProvider interface and TTML parser.
+It is distributed under GPL-3.0 as part of NABEAT.
+
+Lyrics data: lrc.red (https://lrc.red). NABEAT identifies itself with a
+User-Agent and links back to lrc.red wherever its lyrics are shown, as the
+lrc.red API asks. Lyrics belong to their songwriters and publishers.
