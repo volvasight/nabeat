@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.sonara.music.BuildConfig
 import com.sonara.music.R
+import com.sonara.music.ui.theme.LocalNabeatStyle
+import com.sonara.music.ui.theme.clay
 
 /** Round account avatar: the account picture, or the first letter of the name. */
 @Composable
@@ -95,12 +97,13 @@ fun NabeatAccountSheet(
     onNavigate: (String) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val nabeatLook = LocalNabeatStyle.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = RoundedCornerShape(topStart = 28.dp * nabeatLook.cornerScale, topEnd = 28.dp * nabeatLook.cornerScale),
     ) {
         Column(
             modifier = Modifier
@@ -113,6 +116,18 @@ fun NabeatAccountSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(
+                        // NABEAT 1.3.0: the account header becomes a raised clay / neu card.
+                        if (nabeatLook.depth) {
+                            val headerShape = RoundedCornerShape(22.dp * nabeatLook.cornerScale)
+                            Modifier
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                                .clay(headerShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, elevation = 6.dp)
+                                .clip(headerShape)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .clickable { if (isLoggedIn) onManageAccount() else onConnect() }
                     .padding(horizontal = 20.dp, vertical = 12.dp),
             ) {
@@ -193,12 +208,30 @@ private fun AccountSheetItem(
             .clickable(onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 14.dp),
     ) {
-        Icon(
-            painter = painterResource(iconId),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp),
-        )
+        val nabeatLook = LocalNabeatStyle.current
+        if (nabeatLook.depth) {
+            // NABEAT 1.3.0: small clay icon chip (7 fixed rows, not a lazy list).
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clay(CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, elevation = 3.dp),
+            ) {
+                Icon(
+                    painter = painterResource(iconId),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        } else {
+            Icon(
+                painter = painterResource(iconId),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,

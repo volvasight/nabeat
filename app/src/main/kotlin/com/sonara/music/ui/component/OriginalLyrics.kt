@@ -5,6 +5,9 @@
 
 package com.sonara.music.ui.component
 
+import com.sonara.music.ui.theme.LocalNabeatStyle
+import com.sonara.music.ui.theme.clay
+import com.sonara.music.ui.theme.rememberNabeatStyle
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
@@ -120,7 +123,6 @@ import com.sonara.music.LocalPlayerConnection
 import com.sonara.music.R
 import com.sonara.music.constants.AiProviderKey
 import com.sonara.music.constants.AiSystemPromptKey
-import com.sonara.music.constants.ClayThemeKey
 import com.sonara.music.constants.DarkModeKey
 import com.sonara.music.constants.DeeplApiKey
 import com.sonara.music.constants.DeeplFormalityKey
@@ -243,12 +245,12 @@ fun OriginalLyrics(
         defaultValue = PlayerBackgroundStyle.DEFAULT,
     )
 
-    val clayTheme by rememberPreference(ClayThemeKey, defaultValue = true)
+    val nabeatStyle = rememberNabeatStyle()
     val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
     val isSystemInDarkTheme = isSystemInDarkTheme()
     val useDarkTheme =
-        remember(darkTheme, isSystemInDarkTheme, clayTheme) {
-            !clayTheme && (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
+        remember(darkTheme, isSystemInDarkTheme, nabeatStyle) {
+            nabeatStyle?.isDark ?: (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
         }
 
     val decodedList =
@@ -433,6 +435,9 @@ fun OriginalLyrics(
             lines.forEach { it.translatedTextFlow.value = null }
         }
     }
+
+    val nabeatLook = LocalNabeatStyle.current
+    val nabeatLyricCard = nabeatLook.depth && playerBackground == PlayerBackgroundStyle.DEFAULT
 
     // Use Material 3 expressive accents and keep glow/text colors unified
     val expressiveAccent =
@@ -900,10 +905,28 @@ fun OriginalLyrics(
                         key = { index, item -> "$index-${item.time}" }, // Add stable key
                     ) { index, item ->
                         val isSelected = selectedIndices.contains(index)
+                        // NABEAT 1.3.0: the active synced line sits on a raised clay / neu card in the 3D
+                        // themes (theme background only; only one row at a time, so the shadow cost is tiny).
+                        val nabeatActiveCard =
+                            nabeatLyricCard && isSynced && index == displayedCurrentLineIndex && !isSelectionModeActive
                         val itemModifier =
                             Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp)) // Clip for background
+                                .then(
+                                    if (nabeatActiveCard) {
+                                        Modifier
+                                            .padding(horizontal = 10.dp)
+                                            .clay(
+                                                RoundedCornerShape(18.dp * nabeatLook.cornerScale),
+                                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                elevation = 5.dp,
+                                                glow = true,
+                                            )
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .clip(RoundedCornerShape(if (nabeatActiveCard) 18.dp * nabeatLook.cornerScale else 8.dp)) // Clip for background
                                 .combinedClickable(
                                     enabled = true,
                                     onClick = {

@@ -8,6 +8,8 @@
 
 package com.sonara.music.ui.player
 
+import com.sonara.music.ui.theme.LocalNabeatStyle
+import com.sonara.music.ui.theme.clay
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -184,6 +186,7 @@ internal fun NabeatPlayButton(
     val accent = NabeatTokens.accent()
     val onAccent = NabeatTokens.onAccent()
     val glow = NabeatTokens.accentGlow()
+    val nabeatLook = LocalNabeatStyle.current
     val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -201,21 +204,38 @@ internal fun NabeatPlayButton(
                 scaleX = scale
                 scaleY = scale
             }
-            .drawBehind {
-                // Soft glow, slightly below centre like a light shadow.
-                val radius = this.size.minDimension * 0.85f
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(glow, Color.Transparent),
-                        center = Offset(center.x, center.y + this.size.minDimension * 0.12f),
-                        radius = radius,
-                    ),
-                    radius = radius,
-                    center = Offset(center.x, center.y + this.size.minDimension * 0.12f),
-                )
-            }
-            .clip(CircleShape)
-            .background(if (enabled) accent else accent.copy(alpha = 0.4f))
+            .then(
+                if (nabeatLook.depth) {
+                    // NABEAT 1.3.0: puffy clay / neu play button filled with the theme's accent
+                    // gradient; Neon Elegan adds a neon halo. Pressed = debossed.
+                    Modifier
+                        .clay(
+                            shape = CircleShape,
+                            elevation = if (isPressed && enabled) 2.dp else 9.dp,
+                            pressed = isPressed && enabled,
+                            glow = true,
+                            brush = nabeatLook.accentBrush,
+                        )
+                        .clip(CircleShape)
+                } else {
+                    Modifier
+                        .drawBehind {
+                            // Soft glow, slightly below centre like a light shadow.
+                            val radius = this.size.minDimension * 0.85f
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(glow, Color.Transparent),
+                                    center = Offset(center.x, center.y + this.size.minDimension * 0.12f),
+                                    radius = radius,
+                                ),
+                                radius = radius,
+                                center = Offset(center.x, center.y + this.size.minDimension * 0.12f),
+                            )
+                        }
+                        .clip(CircleShape)
+                        .background(if (enabled) accent else accent.copy(alpha = 0.4f))
+                },
+            )
             .clickable(
                 enabled = enabled,
                 role = Role.Button,
@@ -238,7 +258,7 @@ internal fun NabeatPlayButton(
             Icon(
                 painter = painterResource(if (playing) R.drawable.pause else R.drawable.play),
                 contentDescription = null,
-                tint = onAccent,
+                tint = if (nabeatLook.depth) nabeatLook.onAccentGradient else onAccent,
                 modifier = Modifier.size(size * 0.42f),
             )
         }

@@ -5,6 +5,8 @@
 
 package com.sonara.music.ui.screens
 
+import com.sonara.music.ui.theme.LocalNabeatStyle
+import com.sonara.music.ui.theme.clay
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -243,8 +245,12 @@ fun CommunityPlaylistCard(
     val isDark = isSystemInDarkTheme()
     val artistNameAliases = LocalArtistNameAliases.current
 
+    val nabeatLook = LocalNabeatStyle.current
+    val nabeatCardShape = RoundedCornerShape(if (nabeatLook.depth) 20.dp * nabeatLook.cornerScale else 10.dp)
     val containerColor =
-        if (isDark) {
+        if (nabeatLook.depth) {
+            MaterialTheme.colorScheme.surfaceContainer
+        } else if (isDark) {
             MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
         } else {
             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -258,13 +264,15 @@ fun CommunityPlaylistCard(
             modifier
                 .width(320.dp)
                 .height(420.dp)
-                .blurToFocus(key = item.playlist.id),
+                .blurToFocus(key = item.playlist.id)
+                // NABEAT 1.3.0: raised clay / neu card (a few per screen, not per list row).
+                .then(if (nabeatLook.depth) Modifier.clay(nabeatCardShape, color = containerColor, elevation = 6.dp) else Modifier),
         colors =
             CardDefaults.cardColors(
-                containerColor = containerColor,
+                containerColor = if (nabeatLook.depth) Color.Transparent else containerColor,
             ),
-        shape = RoundedCornerShape(10.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+        shape = nabeatCardShape,
+        border = if (nabeatLook.depth) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
         onClick = onClick,
     ) {
         Column(
@@ -544,13 +552,16 @@ fun DailyDiscoverCard(
 
     val song = dailyDiscover.recommendation as? SongItem
     val playsString = stringResource(R.string.plays)
+    val nabeatLook = LocalNabeatStyle.current
+    val discoverShape = RoundedCornerShape(if (nabeatLook.depth) 20.dp * nabeatLook.cornerScale else 10.dp)
 
     Card(
         modifier =
             modifier
                 .fillMaxSize()
                 .blurToFocus(key = dailyDiscover.recommendation.id)
-                .clip(RoundedCornerShape(10.dp))
+                .then(if (nabeatLook.depth) Modifier.clay(discoverShape, color = MaterialTheme.colorScheme.surfaceVariant, elevation = 6.dp) else Modifier)
+                .clip(discoverShape)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = {
@@ -569,8 +580,8 @@ fun DailyDiscoverCard(
             CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
             ),
-        shape = RoundedCornerShape(10.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+        shape = discoverShape,
+        border = if (nabeatLook.depth) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             AsyncImage(

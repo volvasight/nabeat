@@ -590,8 +590,8 @@ private fun ThumbnailItem(
                 .shadow(
                     elevation = 14.dp,
                     shape = artworkShape,
-                    ambientColor = Color(0x665E6AD2),
-                    spotColor = Color(0x805E6AD2),
+                    ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.40f),
+                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f),
                 )
                 .clip(artworkShape)
                 .border(

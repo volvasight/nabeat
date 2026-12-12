@@ -1017,4 +1017,16 @@
     <string name="nabeat_own_api_test_failed">Gagal</string>
     <string name="nabeat_own_api_help_title">Ambil kunci</string>
     <string name="nabeat_own_api_help">OpenRouter: openrouter.ai/keys (ada model gratis). KIE.ai: kie.ai. Kunci cuma disimpan di HP ini. Kalau AI gagal, lagu pakai Google.</string>
+    <string name="nabeat_theme_title">Tema NABEAT</string>
+    <string name="nabeat_theme_desc">Tampilan clay 3D dan neumorphism. Memilih Sistem, Terang, atau Gelap di bawah beralih ke tampilan Material biasa.</string>
+    <string name="nabeat_theme_clay_light">Clay Terang</string>
+    <string name="nabeat_theme_clay_dark">Clay Gelap</string>
+    <string name="nabeat_theme_clay_pastel">Clay Pastel Imut</string>
+    <string name="nabeat_theme_neon">Neon Elegan</string>
+    <string name="nabeat_theme_material">Material</string>
+    <string name="nabeat_theme_material_active">Tampilan Material aktif (Sistem / Terang / Gelap di bawah)</string>
+    <string name="nabeat_neon_accent">Warna neon</string>
+    <string name="nabeat_neon_blue">Biru</string>
+    <string name="nabeat_neon_orange">Oranye</string>
+    <string name="nabeat_neon_red">Merah</string>
 </resources>

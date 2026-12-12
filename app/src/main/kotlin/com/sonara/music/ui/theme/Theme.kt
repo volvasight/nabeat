@@ -5,6 +5,9 @@
 
 package com.sonara.music.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +15,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
@@ -97,28 +101,54 @@ val RegaLightColors = RegaColors(
     isDark = false,
 )
 
+/**
+ * NABEAT 1.3.0: these used to be fixed MONOCHROME SONIC dark constants, which kept Settings and
+ * the Equalizer dark in every theme. They now read the active palette so every screen follows
+ * the selected NABEAT theme.
+ */
 object RegaColor {
-    val Background = Color(0xFF08090A)
-    val Surface = Color(0xFF101113)
-    val SurfaceVariant = Color(0xFF17181B)
-    val SurfaceElevated = Color(0xFF17181B)
-    val SurfaceContainer = Color(0xFF0C0D0F)
-    val SurfaceContainerHigh = Color(0xFF14161A)
-    val SurfaceContainerHighest = Color(0xFF1B1D22)
-    val PrimaryAccent = Color(0xFF5E6AD2)
-    val OnAccent = Color(0xFFFFFFFF)
-    val TextPrimary = Color(0xFFF7F8F8)
-    val TextSecondary = Color(0xFF8A8F98)
-    val TextMuted = Color(0xFF62666D)
-    val BorderMuted = Color(0x24FFFFFF)
-    val BorderSubtle = Color(0x14FFFFFF)
-    val Border = Color(0x24FFFFFF)
-    val Ripple = Color(0x24FFFFFF)
-    val GlassBase = Color(0xFF101113)
-    val GlassTint = Color(0xFF101113)
-    val GlassBorder = Color(0x24FFFFFF)
-    val GlassHighlight = Color(0x14FFFFFF)
-    val GlassModal = Color(0xFF14161A)
+    val Background: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.background
+    val Surface: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.surface
+    val SurfaceVariant: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.surfaceVariant
+    val SurfaceElevated: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.surfaceElevated
+    val SurfaceContainer: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.surfaceContainer
+    val SurfaceContainerHigh: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.surfaceContainerHigh
+    val SurfaceContainerHighest: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.surfaceContainerHighest
+    val PrimaryAccent: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.primaryAccent
+    val OnAccent: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.onAccent
+    val TextPrimary: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.textPrimary
+    val TextSecondary: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.textSecondary
+    val TextMuted: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.textMuted
+    val BorderMuted: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.borderMuted
+    val BorderSubtle: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.borderSubtle
+    val Border: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.border
+    val Ripple: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.ripple
+    val GlassBase: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.glassBase
+    val GlassTint: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.glassTint
+    val GlassBorder: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.glassBorder
+    val GlassHighlight: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.glassHighlight
+    val GlassModal: Color
+        @Composable @ReadOnlyComposable get() = LocalRegaColors.current.glassModal
 }
 
 val LocalRegaColors = staticCompositionLocalOf { RegaDarkColors }
@@ -270,17 +300,17 @@ fun SonaraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
-    clay: Boolean = false,
+    nabeat: NabeatStyle? = null,
     content: @Composable () -> Unit,
 ) {
     val baseColorScheme = when {
-        clay -> ClayColorScheme
+        nabeat != null -> nabeat.colorScheme
         darkTheme -> CinematicDarkColorScheme
         else -> CinematicLightColorScheme
     }
 
-    val colorScheme = remember(baseColorScheme, pureBlack, darkTheme, clay) {
-        if (!clay && darkTheme && pureBlack) {
+    val colorScheme = remember(baseColorScheme, pureBlack, darkTheme, nabeat) {
+        if (nabeat == null && darkTheme && pureBlack) {
             baseColorScheme.pureBlack(true)
         } else {
             baseColorScheme
@@ -288,7 +318,7 @@ fun SonaraTheme(
     }
 
     val regaColors = when {
-        clay -> ClayColors
+        nabeat != null -> nabeat.regaColors
         darkTheme && pureBlack -> RegaDarkColors.copy(
             background = Color.Black,
             surface = Color.Black,
@@ -301,14 +331,17 @@ fun SonaraTheme(
         else -> RegaLightColors
     }
 
+    val nabeatStyle = nabeat ?: NabeatStyles.Material.copy(isDark = darkTheme, regaColors = regaColors, colorScheme = colorScheme)
+
     CompositionLocalProvider(
         LocalRegaColors provides regaColors,
+        LocalNabeatStyle provides nabeatStyle,
         LocalTabularTimeStyle provides TabularTimeStyle,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = RegaTypography,
-            shapes = SonaraShapes,
+            shapes = if (nabeat != null && nabeat.depth) nabeatShapes(nabeat.cornerScale) else SonaraShapes,
             content = content,
         )
     }
@@ -319,13 +352,13 @@ fun RegaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
-    clay: Boolean = false,
+    nabeat: NabeatStyle? = null,
     content: @Composable () -> Unit,
 ) = SonaraTheme(
     darkTheme = darkTheme,
     pureBlack = pureBlack,
     themeColor = themeColor,
-    clay = clay,
+    nabeat = nabeat,
     content = content,
 )
 
@@ -338,3 +371,16 @@ fun ColorScheme.pureBlack(apply: Boolean) =
     } else {
         this
     }
+
+/**
+ * NABEAT 1.3.0: softer, rounder Material shapes for the clay / neon themes, so dialogs, sheets,
+ * menus and cards that use MaterialTheme.shapes pick up the puffy look (scaled per theme:
+ * Pastel Imut rounder, Neon Elegan a little tighter).
+ */
+private fun nabeatShapes(scale: Float): Shapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp * scale),
+    small = RoundedCornerShape(12.dp * scale),
+    medium = RoundedCornerShape(16.dp * scale),
+    large = RoundedCornerShape(22.dp * scale),
+    extraLarge = RoundedCornerShape(28.dp * scale),
+)

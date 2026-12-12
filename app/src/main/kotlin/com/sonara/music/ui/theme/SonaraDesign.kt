@@ -139,9 +139,17 @@ fun Modifier.sonaraPanel(
     shape: Shape = RoundedCornerShape(10.dp),
     color: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     borderColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-): Modifier = this
-    .background(color, shape)
-    .border(1.dp, borderColor, shape)
+): Modifier {
+    // NABEAT 1.3.0: raised clay / neu panel in the 3D themes, flat bordered panel otherwise.
+    val look = LocalNabeatStyle.current
+    return if (look.depth) {
+        this.clay(shape, color = color, elevation = 5.dp)
+    } else {
+        this
+            .background(color, shape)
+            .border(1.dp, borderColor, shape)
+    }
+}
 
 @Composable
 fun SonaraSectionHeader(

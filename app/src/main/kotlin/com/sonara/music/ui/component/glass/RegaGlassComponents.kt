@@ -482,8 +482,8 @@ fun RegaPlayButton(
             .shadow(
                 elevation = 14.dp,
                 shape = CircleShape,
-                ambientColor = Color(0x665E6AD2),
-                spotColor = Color(0x805E6AD2),
+                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.40f),
+                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f),
             )
             .clip(CircleShape)
             .background(if (enabled) containerColor else containerColor.copy(alpha = 0.38f))

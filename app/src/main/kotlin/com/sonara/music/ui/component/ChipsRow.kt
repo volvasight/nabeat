@@ -5,6 +5,8 @@
 
 package com.sonara.music.ui.component
 
+import com.sonara.music.ui.theme.LocalNabeatStyle
+import com.sonara.music.ui.theme.clay
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -121,6 +123,44 @@ private fun GlassFilterChipPill(
     }
 }
 
+/**
+ * NABEAT 1.3.0: puffy clay chip. Selected = raised pill in the theme's pill colour (Pastel Imut
+ * rotates pink/lilac/mint/baby blue/butter per chip; Neon adds a glow); unselected = soft raised surface.
+ */
+@Composable
+private fun NabeatClayChip(
+    label: String,
+    isSelected: Boolean,
+    index: Int,
+    onClick: () -> Unit,
+) {
+    val look = LocalNabeatStyle.current
+    val shape = RoundedCornerShape(14.dp * look.cornerScale)
+    Box(
+        modifier = Modifier
+            .padding(vertical = 8.dp)
+            .height(34.dp)
+            .clay(
+                shape = shape,
+                color = if (isSelected) look.pill(index) else MaterialTheme.colorScheme.surfaceContainer,
+                elevation = if (isSelected) 4.dp else 3.dp,
+                glow = isSelected,
+            )
+            .clip(shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label.uppercase(),
+            style = SonaraLabelStyle.copy(
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+            ),
+            color = if (isSelected) look.onPill else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 fun <E> ChipsRow(
     chips: List<Pair<E, String>>,
@@ -140,9 +180,19 @@ fun <E> ChipsRow(
     ) {
         Spacer(Modifier.width(24.dp))
 
-        chips.forEach { (value, label) ->
+        chips.forEachIndexed { chipIndex, (value, label) ->
             val isSelected = currentValue == value
-            if (liquidGlassEnabled) {
+            if (!liquidGlassEnabled && LocalNabeatStyle.current.depth) {
+                NabeatClayChip(
+                    label = label,
+                    isSelected = isSelected,
+                    index = chipIndex,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onValueUpdate(value)
+                    },
+                )
+            } else if (liquidGlassEnabled) {
                 GlassFilterChipPill(
                     label = label,
                     isSelected = isSelected,

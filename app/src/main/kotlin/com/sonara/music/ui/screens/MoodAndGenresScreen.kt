@@ -178,8 +178,8 @@ fun MoodAndGenresTile(
     Box(
         modifier =
             modifier
-                .clip(shape)
                 .sonaraPanel(shape = shape)
+                .clip(shape)
                 .clickable(role = Role.Button, onClick = onClick),
     ) {
         MoodArtwork(
@@ -253,11 +253,16 @@ private fun MoodArtwork(
     val glowX = 0.16f + ((seed / 7) % 60) / 100f
     val glowY = 0.12f + ((seed / 13) % 40) / 100f
 
+    // NABEAT: tile colours follow the active theme (was a fixed near-black canvas, which made
+    // the onSurface title unreadable on light themes).
+    val tileTop = MaterialTheme.colorScheme.surfaceContainerHigh
+    val tileBottom = MaterialTheme.colorScheme.surfaceContainerHighest
+    val ink = MaterialTheme.colorScheme.onSurface
     Canvas(modifier = modifier) {
         drawRect(
             brush = Brush.verticalGradient(
-                0f to Color(0xFF15171C),
-                1f to Color(0xFF0D0E11),
+                0f to tileTop,
+                1f to tileBottom,
             ),
             size = size,
         )
@@ -272,8 +277,8 @@ private fun MoodArtwork(
             center = Offset(size.width * glowX, size.height * glowY),
         )
 
-        val hairline = Color.White.copy(alpha = 0.10f)
-        val hairlineStrong = Color.White.copy(alpha = 0.20f)
+        val hairline = ink.copy(alpha = 0.10f)
+        val hairlineStrong = ink.copy(alpha = 0.20f)
 
         when (variant) {
             0 -> {
@@ -321,7 +326,7 @@ private fun MoodArtwork(
                         val distance = abs(column - columns * 0.78f) + abs(row - rows * 0.5f)
                         val alpha = (0.26f - distance * 0.035f).coerceAtLeast(0.03f)
                         drawCircle(
-                            color = Color.White.copy(alpha = alpha),
+                            color = ink.copy(alpha = alpha),
                             radius = 1.4.dp.toPx(),
                             center = Offset(gapX * column, gapY * row),
                         )

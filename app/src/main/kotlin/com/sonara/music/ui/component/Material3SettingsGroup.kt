@@ -37,7 +37,9 @@ import com.sonara.music.ui.component.glass.LocalLiquidGlassEnabled
 import com.sonara.music.ui.component.glass.RegaGlassMaterial
 import com.sonara.music.ui.component.glass.RegaGlassStyle
 import com.sonara.music.ui.component.glass.RegaLiquidGlass
+import com.sonara.music.ui.theme.LocalNabeatStyle
 import com.sonara.music.ui.theme.LocalRegaColors
+import com.sonara.music.ui.theme.clay
 import com.sonara.music.ui.theme.SonaraHairline
 import com.sonara.music.ui.theme.SonaraLabelStyle
 import com.sonara.music.ui.theme.SonaraSpacing
@@ -89,6 +91,18 @@ fun Material3SettingsGroup(
                     elevation = 0.dp,
                 ),
                 contentAlignment = Alignment.TopStart,
+            ) {
+                groupContent()
+            }
+        } else if (LocalNabeatStyle.current.depth) {
+            // NABEAT 1.3.0: one raised clay / neu card per settings group (rows inside stay flat).
+            val nabeatLook = LocalNabeatStyle.current
+            val groupShape = RoundedCornerShape(18.dp * nabeatLook.cornerScale)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clay(groupShape, color = MaterialTheme.colorScheme.surface, elevation = 5.dp)
+                    .clip(groupShape)
             ) {
                 groupContent()
             }

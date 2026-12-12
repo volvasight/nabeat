@@ -1158,4 +1158,16 @@
     <string name="nabeat_own_api_test_failed">Failed</string>
     <string name="nabeat_own_api_help_title">Get a key</string>
     <string name="nabeat_own_api_help">OpenRouter: openrouter.ai/keys (has free models). KIE.ai: kie.ai. The key stays on this phone. If AI fails, the song uses Google.</string>
+    <string name="nabeat_theme_title">NABEAT theme</string>
+    <string name="nabeat_theme_desc">3D clay and neumorphism looks. Picking System, Light or Dark below switches to the plain Material look.</string>
+    <string name="nabeat_theme_clay_light">Clay Light</string>
+    <string name="nabeat_theme_clay_dark">Clay Dark</string>
+    <string name="nabeat_theme_clay_pastel">Clay Pastel Cute</string>
+    <string name="nabeat_theme_neon">Neon Elegant</string>
+    <string name="nabeat_theme_material">Material</string>
+    <string name="nabeat_theme_material_active">Material look is on (System / Light / Dark below)</string>
+    <string name="nabeat_neon_accent">Neon colour</string>
+    <string name="nabeat_neon_blue">Blue</string>
+    <string name="nabeat_neon_orange">Orange</string>
+    <string name="nabeat_neon_red">Red</string>
 </resources>

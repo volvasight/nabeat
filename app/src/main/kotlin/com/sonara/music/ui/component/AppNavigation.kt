@@ -5,6 +5,8 @@
 
 package com.sonara.music.ui.component
 
+import com.sonara.music.ui.theme.LocalNabeatStyle
+import com.sonara.music.ui.theme.clay
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -110,11 +112,24 @@ fun AppNavigationBar(
     val haptics = LocalHapticFeedback.current
     val viewConfiguration = LocalViewConfiguration.current
     val currentOnItemClick by rememberUpdatedState(onItemClick)
+    val nabeatStyle = LocalNabeatStyle.current
+    val clayBar = nabeatStyle.depth && !pureBlack
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer)
+            .then(
+                if (clayBar) {
+                    // NABEAT 1.3.0: raised clay/neu bar with rounded top corners.
+                    Modifier.clay(
+                        shape = RoundedCornerShape(topStart = 22.dp * nabeatStyle.cornerScale, topEnd = 22.dp * nabeatStyle.cornerScale),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        elevation = 8.dp,
+                    )
+                } else {
+                    Modifier.background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer)
+                },
+            )
             .windowInsetsPadding(
                 NavigationBarDefaults.windowInsets.only(
                     WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
@@ -128,7 +143,7 @@ fun AppNavigationBar(
                 .height(if (slimNav) com.sonara.music.constants.SlimNavBarHeight else com.sonara.music.constants.NavigationBarHeight),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            navigationItems.forEach { screen ->
+            navigationItems.forEachIndexed { index, screen ->
                 val isSelected = remember(currentRoute, screen.route) {
                     isRouteSelected(currentRoute, screen.route, navigationItems)
                 }
@@ -164,7 +179,7 @@ fun AppNavigationBar(
 
                 val pillColor by animateColorAsState(
                     targetValue = if (isSelected) {
-                        MaterialTheme.colorScheme.secondaryContainer
+                        if (nabeatStyle.depth) nabeatStyle.pill(index) else MaterialTheme.colorScheme.secondaryContainer
                     } else {
                         Color.Transparent
                     },
@@ -173,7 +188,7 @@ fun AppNavigationBar(
                 )
                 val iconTint by animateColorAsState(
                     targetValue = if (isSelected) {
-                        MaterialTheme.colorScheme.onSecondaryContainer
+                        if (nabeatStyle.depth) nabeatStyle.onPill else MaterialTheme.colorScheme.onSecondaryContainer
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
@@ -201,8 +216,15 @@ fun AppNavigationBar(
                         modifier = Modifier
                             .width(60.dp)
                             .height(32.dp)
+                            .then(
+                                if (nabeatStyle.depth && isSelected) {
+                                    Modifier.clay(CircleShape, color = pillColor, elevation = 4.dp, glow = true)
+                                } else {
+                                    Modifier
+                                },
+                            )
                             .clip(CircleShape)
-                            .background(pillColor)
+                            .background(if (nabeatStyle.depth && isSelected) Color.Transparent else pillColor)
                             .indication(interactionSource, ripple(bounded = true)),
                         contentAlignment = Alignment.Center,
                     ) {

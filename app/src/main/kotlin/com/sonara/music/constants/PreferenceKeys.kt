@@ -30,6 +30,11 @@ val DarkModeKey = stringPreferencesKey("darkMode")
 val PureBlackKey = booleanPreferencesKey("pureBlack")
 // NABEAT: pastel Clay palette (light). Default on for new installs; overrides dark mode while on.
 val ClayThemeKey = booleanPreferencesKey("clayTheme")
+// NABEAT 1.3.0: selected look (NabeatThemeId.key: material / clay_light / clay_dark / clay_pastel / neon).
+// Replaces ClayThemeKey (kept only for the one-time migration in MainActivity).
+val NabeatThemeKey = stringPreferencesKey("nabeatTheme")
+// NABEAT 1.3.0: Neon Elegan accent (NeonAccent.key: blue / orange / red).
+val NeonAccentKey = stringPreferencesKey("neonAccent")
 val PureBlackMiniPlayerKey = booleanPreferencesKey("pureBlackMiniPlayer")
 val MiniPlayerBackgroundStyleKey = stringPreferencesKey("miniPlayerBackgroundStyle")
 

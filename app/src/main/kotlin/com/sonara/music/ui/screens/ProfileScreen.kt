@@ -309,8 +309,8 @@ internal fun ProfileRow(
             Modifier
                 .padding(horizontal = SonaraSpacing.gutter, vertical = SonaraSpacing.xs)
                 .fillMaxWidth()
-                .clip(shape)
                 .sonaraPanel(shape = shape)
+                .clip(shape)
                 .clickable(onClick = onClick)
                 .padding(horizontal = SonaraSpacing.md, vertical = SonaraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -365,8 +365,8 @@ internal fun ProfileShortcut(
     Column(
         modifier =
             modifier
-                .clip(shape)
                 .sonaraPanel(shape = shape)
+                .clip(shape)
                 .clickable(onClick = onClick)
                 .padding(horizontal = SonaraSpacing.md, vertical = SonaraSpacing.md),
     ) {

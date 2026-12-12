@@ -53,6 +53,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import com.sonara.music.ui.theme.LocalNabeatStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -94,10 +98,31 @@ private const val STEP_LOGIN = 2
 private const val INTRO_DURATION_MS = 3_200
 private const val INTRO_SECONDS = 3.2f
 
-private val IntroBlack = Color(0xFF050505)
-private val IntroWhite = Color(0xFFFFFFFF)
-private val IntroMuted = Color(0xFFA0A0A0)
-private val IntroDim = Color(0xFF707070)
+/**
+ * NABEAT 1.3.0: the intro / welcome screens follow the selected theme. The original fixed
+ * black-and-white palette is still used for the Material look.
+ */
+private data class IntroPalette(
+    val bg: Color,
+    val fg: Color,
+    val muted: Color,
+    val dim: Color,
+    val action: Color,
+    val onAction: Color,
+    val secondary: Color,
+)
+
+private val ClassicIntroPalette = IntroPalette(
+    bg = Color(0xFF050505),
+    fg = Color(0xFFFFFFFF),
+    muted = Color(0xFFA0A0A0),
+    dim = Color(0xFF707070),
+    action = Color(0xFFFFFFFF),
+    onAction = Color(0xFF050505),
+    secondary = Color(0xFF101113),
+)
+
+private val LocalIntroPalette = staticCompositionLocalOf { ClassicIntroPalette }
 
 /**
  * Native first-launch flow: title card, account choice, and the existing
@@ -113,6 +138,21 @@ fun SonaraOnboarding(
     onGuest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val nabeatLook = LocalNabeatStyle.current
+    val scheme = MaterialTheme.colorScheme
+    val ip = if (nabeatLook.depth) {
+        IntroPalette(
+            bg = scheme.background,
+            fg = scheme.onBackground,
+            muted = scheme.onSurfaceVariant,
+            dim = scheme.onSurfaceVariant,
+            action = scheme.primary,
+            onAction = scheme.onPrimary,
+            secondary = scheme.surfaceContainerHigh,
+        )
+    } else {
+        ClassicIntroPalette
+    }
     var step by rememberSaveable {
         mutableIntStateOf(if (startAtWelcome) STEP_WELCOME else STEP_INTRO)
     }
@@ -125,10 +165,11 @@ fun SonaraOnboarding(
         }
     }
 
+    CompositionLocalProvider(LocalIntroPalette provides ip) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(IntroBlack),
+            .background(ip.bg),
     ) {
         Crossfade(
             targetState = step,
@@ -153,6 +194,7 @@ fun SonaraOnboarding(
             }
         }
     }
+    }
 }
 
 /**
@@ -161,6 +203,7 @@ fun SonaraOnboarding(
  */
 @Composable
 private fun SonaraIntro(onFinished: () -> Unit) {
+    val ip = LocalIntroPalette.current
     // Wall-clock progress instead of an Animatable: system animations can be
     // disabled (animator scale 0), and the intro still has to last its full time.
     var progress by remember { mutableFloatStateOf(0f) }
@@ -212,7 +255,7 @@ private fun SonaraIntro(onFinished: () -> Unit) {
             Image(
                 painter = painterResource(R.drawable.app_logo),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(IntroWhite),
+                colorFilter = ColorFilter.tint(ip.fg),
                 modifier = Modifier
                     .size(148.dp)
                     .graphicsLayer {
@@ -227,7 +270,7 @@ private fun SonaraIntro(onFinished: () -> Unit) {
             Image(
                 painter = painterResource(R.drawable.sonara_wordmark),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(IntroWhite),
+                colorFilter = ColorFilter.tint(ip.fg),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxWidth(0.86f)
@@ -242,7 +285,7 @@ private fun SonaraIntro(onFinished: () -> Unit) {
             Text(
                 text = stringResource(R.string.sonara_intro_label),
                 style = SonaraLabelStyle.copy(fontSize = 9.sp, letterSpacing = 4.sp),
-                color = IntroMuted,
+                color = ip.muted,
                 modifier = Modifier.graphicsLayer {
                     alpha = taglineAlpha()
                     translationY = taglineOffset().dp.toPx()
@@ -265,6 +308,7 @@ private fun IntroProgress(
     progress: () -> Float,
     modifier: Modifier = Modifier,
 ) {
+    val ip = LocalIntroPalette.current
     Canvas(
         modifier = modifier
             .width(132.dp)
@@ -272,14 +316,14 @@ private fun IntroProgress(
     ) {
         val alpha = introExit(progress())
         drawLine(
-            color = IntroWhite.copy(alpha = 0.16f * alpha),
+            color = ip.fg.copy(alpha = 0.16f * alpha),
             start = Offset(0f, size.height / 2f),
             end = Offset(size.width, size.height / 2f),
             strokeWidth = size.height,
             cap = StrokeCap.Round,
         )
         drawLine(
-            color = IntroWhite.copy(alpha = 0.9f * alpha),
+            color = ip.fg.copy(alpha = 0.9f * alpha),
             start = Offset(0f, size.height / 2f),
             end = Offset(size.width * progress(), size.height / 2f),
             strokeWidth = size.height,
@@ -294,6 +338,7 @@ private fun SonicCanvas(
     reducedMotion: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val ip = LocalIntroPalette.current
     val phase =
         if (reducedMotion) {
             null
@@ -318,7 +363,7 @@ private fun SonicCanvas(
         val glowCenter = Offset(size.width / 2f, size.height * 0.46f)
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(IntroWhite.copy(alpha = 0.055f * intensity), Color.Transparent),
+                colors = listOf(ip.fg.copy(alpha = 0.055f * intensity), Color.Transparent),
                 center = glowCenter,
                 radius = size.width * 0.62f,
             ),
@@ -328,7 +373,7 @@ private fun SonicCanvas(
 
         val horizon = size.height * 0.72f
         drawLine(
-            color = IntroWhite.copy(alpha = 0.055f * intensity),
+            color = ip.fg.copy(alpha = 0.055f * intensity),
             start = Offset(0f, horizon),
             end = Offset(size.width, horizon),
             strokeWidth = 1.dp.toPx(),
@@ -357,7 +402,7 @@ private fun SonicCanvas(
             val amplitude = maxAmplitude * envelope * (0.18f + abs(movement) * 0.82f) * intensity
             if (amplitude < 0.5f) continue
             drawLine(
-                color = IntroWhite.copy(alpha = (0.06f + 0.16f * envelope) * intensity),
+                color = ip.fg.copy(alpha = (0.06f + 0.16f * envelope) * intensity),
                 start = Offset(x, horizon - amplitude),
                 end = Offset(x, horizon + amplitude),
                 strokeWidth = stroke,
@@ -374,6 +419,7 @@ private fun SonicCanvas(
  */
 @Composable
 private fun WelcomeSonicOrb(modifier: Modifier = Modifier) {
+    val ip = LocalIntroPalette.current
     val transition = rememberInfiniteTransition(label = "welcomeSonicOrb")
     val rotation by transition.animateFloat(
         initialValue = 0f,
@@ -403,7 +449,7 @@ private fun WelcomeSonicOrb(modifier: Modifier = Modifier) {
             repeat(3) { index ->
                 val radius = base + gap * index + pulse * (2.dp.toPx() + index * 2.dp.toPx())
                 drawCircle(
-                    color = IntroWhite.copy(
+                    color = ip.fg.copy(
                         alpha = (0.11f - index * 0.025f) * (0.7f + pulse * 0.3f),
                     ),
                     radius = radius,
@@ -421,7 +467,7 @@ private fun WelcomeSonicOrb(modifier: Modifier = Modifier) {
                 val dx = cos(angle)
                 val dy = sin(angle)
                 drawLine(
-                    color = IntroWhite.copy(alpha = 0.14f + wave * 0.16f),
+                    color = ip.fg.copy(alpha = 0.14f + wave * 0.16f),
                     start = Offset(center.x + dx * tickInner, center.y + dy * tickInner),
                     end = Offset(center.x + dx * (tickInner + length), center.y + dy * (tickInner + length)),
                     strokeWidth = 1.dp.toPx(),
@@ -430,7 +476,7 @@ private fun WelcomeSonicOrb(modifier: Modifier = Modifier) {
             }
 
             drawCircle(
-                color = IntroWhite.copy(alpha = 0.32f),
+                color = ip.fg.copy(alpha = 0.32f),
                 radius = 1.5.dp.toPx(),
                 center = center,
             )
@@ -439,7 +485,7 @@ private fun WelcomeSonicOrb(modifier: Modifier = Modifier) {
         Image(
             painter = painterResource(R.drawable.app_logo),
             contentDescription = null,
-            colorFilter = ColorFilter.tint(IntroWhite),
+            colorFilter = ColorFilter.tint(ip.fg),
             modifier = Modifier
                 .size(58.dp)
                 .alpha(0.16f),
@@ -452,10 +498,11 @@ private fun SonaraWelcome(
     onGoogle: () -> Unit,
     onGuest: () -> Unit,
 ) {
+    val ip = LocalIntroPalette.current
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(IntroBlack)
+            .background(ip.bg)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -477,7 +524,7 @@ private fun SonaraWelcome(
             Image(
                 painter = painterResource(R.drawable.sonara_logo_horizontal),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(IntroWhite),
+                colorFilter = ColorFilter.tint(ip.fg),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .height(22.dp)
@@ -513,7 +560,7 @@ private fun SonaraWelcome(
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.6).sp,
                 ),
-                color = IntroWhite,
+                color = ip.fg,
             )
 
             Spacer(Modifier.height(SonaraSpacing.sm))
@@ -521,7 +568,7 @@ private fun SonaraWelcome(
             Text(
                 text = stringResource(R.string.sonara_welcome_description),
                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                color = IntroMuted,
+                color = ip.muted,
             )
 
             Spacer(Modifier.height(SonaraSpacing.xxl))
@@ -551,7 +598,7 @@ private fun SonaraWelcome(
             Text(
                 text = stringResource(R.string.sonara_welcome_note),
                 style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
-                color = IntroDim,
+                color = ip.dim,
             )
         }
     }
@@ -566,6 +613,7 @@ private fun WelcomeAction(
     icon: Painter? = null,
     tintIcon: Boolean = true,
 ) {
+    val ip = LocalIntroPalette.current
     val shape = RoundedCornerShape(10.dp)
     val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -575,8 +623,8 @@ private fun WelcomeAction(
         animationSpec = spring(dampingRatio = 0.7f, stiffness = 900f),
         label = "welcomePress",
     )
-    val contentColor = if (primary) IntroBlack else IntroWhite
-    val secondaryContent = if (primary) IntroBlack.copy(alpha = 0.58f) else IntroMuted
+    val contentColor = if (primary) ip.onAction else ip.fg
+    val secondaryContent = if (primary) ip.onAction.copy(alpha = 0.66f) else ip.muted
 
     Row(
         modifier = Modifier
@@ -587,10 +635,10 @@ private fun WelcomeAction(
                 scaleY = scale
             }
             .clip(shape)
-            .background(if (primary) IntroWhite else Color(0xFF101113))
+            .background(if (primary) ip.action else ip.secondary)
             .border(
                 width = 1.dp,
-                color = if (primary) Color.Transparent else IntroWhite.copy(alpha = 0.14f),
+                color = if (primary) Color.Transparent else ip.fg.copy(alpha = 0.14f),
                 shape = shape,
             )
             .clickable(

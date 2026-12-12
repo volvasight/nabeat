@@ -5,6 +5,7 @@
 
 package com.sonara.music.ui.screens
 
+import com.sonara.music.ui.theme.rememberNabeatStyle
 import android.app.Activity
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,7 +24,6 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.dialog
 import androidx.navigation.navArgument
-import com.sonara.music.constants.ClayThemeKey
 import com.sonara.music.constants.DarkModeKey
 import com.sonara.music.constants.PureBlackKey
 import com.sonara.music.ui.screens.artist.ArtistAlbumsScreen
@@ -80,16 +80,17 @@ fun NavGraphBuilder.navigationBuilder(
 
     composable(Screens.Search.route) { backStackEntry ->
         val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
-        val clayTheme by rememberPreference(ClayThemeKey, defaultValue = true)
+        val nabeatStyle = rememberNabeatStyle()
         val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
         val isSystemInDarkTheme = isSystemInDarkTheme()
         val useDarkTheme =
-            remember(darkTheme, isSystemInDarkTheme, clayTheme) {
-                !clayTheme && (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
+            remember(darkTheme, isSystemInDarkTheme, nabeatStyle) {
+                nabeatStyle?.isDark ?: (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
             }
         val pureBlack =
-            remember(pureBlackEnabled, useDarkTheme) {
-                pureBlackEnabled && useDarkTheme
+            remember(pureBlackEnabled, useDarkTheme, nabeatStyle) {
+                // NABEAT themes own their palette; AMOLED black only applies to Material dark.
+                nabeatStyle == null && pureBlackEnabled && useDarkTheme
             }
         SearchScreen(
             pureBlack = pureBlack,

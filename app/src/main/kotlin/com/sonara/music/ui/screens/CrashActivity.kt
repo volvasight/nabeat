@@ -5,6 +5,7 @@
 
 package com.sonara.music.ui.screens
 
+import com.sonara.music.ui.theme.rememberNabeatStyle
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -60,7 +61,7 @@ class CrashActivity : ComponentActivity() {
         
         setContent {
             val darkTheme = isSystemInDarkTheme()
-            SonaraTheme(darkTheme = darkTheme) {
+            SonaraTheme(darkTheme = darkTheme, nabeat = rememberNabeatStyle()) {
                 CrashScreen(
                     crashLog = crashLog,
                     onClose = { finishAffinity() },

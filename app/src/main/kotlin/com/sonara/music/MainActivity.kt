@@ -5,6 +5,7 @@
 
 package com.sonara.music
 
+import com.sonara.music.ui.theme.rememberNabeatStyle
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.ForegroundServiceStartNotAllowedException
@@ -144,6 +145,8 @@ import com.sonara.music.constants.AppBarHeight
 import com.sonara.music.constants.AppLanguageKey
 import com.sonara.music.constants.CheckForUpdatesKey
 import com.sonara.music.constants.ClayThemeKey
+import com.sonara.music.constants.NabeatThemeKey
+import com.sonara.music.ui.theme.NabeatThemeId
 import com.sonara.music.constants.DarkModeKey
 import com.sonara.music.constants.InnerTubeCookieKey
 import com.sonara.music.ui.component.NabeatAccountSheet
@@ -723,12 +726,21 @@ class MainActivity : FragmentActivity() {
             applyRefreshRatePreference(enableHighRefreshRate)
         }
 
-        val clayTheme by rememberPreference(ClayThemeKey, defaultValue = true)
+        val nabeatStyle = rememberNabeatStyle()
+        // NABEAT 1.3.0: one-time migration from the old Clay switch. Users who had turned Clay
+        // off keep the Material look; everyone else (Clay on / never touched) gets Clay Terang.
+        LaunchedEffect(Unit) {
+            val prefs = runCatching { dataStore.data.first() }.getOrNull() ?: return@LaunchedEffect
+            if (prefs[NabeatThemeKey] == null) {
+                val migrated = if (prefs[ClayThemeKey] == false) NabeatThemeId.MATERIAL else NabeatThemeId.CLAY_LIGHT
+                safeDataStoreEdit { it[NabeatThemeKey] = migrated.key }
+            }
+        }
         val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
         val isSystemInDarkTheme = isSystemInDarkTheme()
         val useDarkTheme =
-            remember(darkTheme, isSystemInDarkTheme, clayTheme) {
-                !clayTheme && (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
+            remember(darkTheme, isSystemInDarkTheme, nabeatStyle) {
+                nabeatStyle?.isDark ?: (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
             }
 
         LaunchedEffect(useDarkTheme) {
@@ -739,8 +751,9 @@ class MainActivity : FragmentActivity() {
         val userDensityScale by rememberPreference(DensityScaleKey, defaultValue = 1f)
         val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
         val pureBlack =
-            remember(pureBlackEnabled, useDarkTheme) {
-                pureBlackEnabled && useDarkTheme
+            remember(pureBlackEnabled, useDarkTheme, nabeatStyle) {
+                // NABEAT themes own their palette; AMOLED black only applies to Material dark.
+                nabeatStyle == null && pureBlackEnabled && useDarkTheme
             }
 
         val (selectedThemeColorInt) = rememberPreference(SelectedThemeColorKey, defaultValue = DefaultThemeColor.toArgb())
@@ -775,9 +788,10 @@ class MainActivity : FragmentActivity() {
 
         // The intro is always black, so force light system-bar icons until the
         // gate is gone even when the app is configured for the light theme.
-        LaunchedEffect(useDarkTheme, onboardingResolved, launchGateVisible) {
+        LaunchedEffect(useDarkTheme, onboardingResolved, launchGateVisible, nabeatStyle) {
             val onboardingActive = !onboardingResolved || launchGateVisible
-            setSystemBarAppearance(if (onboardingActive) true else useDarkTheme)
+            // NABEAT themes theme the intro too, so its bars follow the theme's darkness.
+            setSystemBarAppearance(if (onboardingActive && nabeatStyle?.depth != true) true else useDarkTheme)
         }
 
         // MONOCHROME SONIC: the palette is fixed. Album-art colour extraction used to
@@ -789,7 +803,7 @@ class MainActivity : FragmentActivity() {
             darkTheme = useDarkTheme,
             pureBlack = pureBlack,
             themeColor = themeColor,
-            clay = clayTheme,
+            nabeat = nabeatStyle,
         ) {
             val currentDensity = LocalDensity.current
             val windowInfo = LocalWindowInfo.current
@@ -1254,7 +1268,10 @@ class MainActivity : FragmentActivity() {
 
                 val baseBg = if (pureBlack) Color.Black else MaterialTheme.colorScheme.background
                 val artistNameAliases by ArtistNameAliases.aliases.collectAsStateWithLifecycle()
-                val enableLiquidGlass by rememberPreference(EnableLiquidGlassKey, defaultValue = true)
+                val enableLiquidGlassPref by rememberPreference(EnableLiquidGlassKey, defaultValue = true)
+                // NABEAT 1.3.0: the clay / neon themes replace the see-through liquid glass with
+                // opaque theme surfaces everywhere (menus, sheets, bars, switches, chips).
+                val enableLiquidGlass = enableLiquidGlassPref && nabeatStyle?.depth != true
                 val liquidGlassPreset by rememberEnumPreference(
                     LiquidGlassPresetKey,
                     defaultValue = LiquidGlassPreset.CRYSTAL,
@@ -2072,7 +2089,7 @@ class MainActivity : FragmentActivity() {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color(0xFF050505)),
+                            .background(if (nabeatStyle?.depth == true) MaterialTheme.colorScheme.background else Color(0xFF050505)),
                     )
                 }
 

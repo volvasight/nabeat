@@ -5,6 +5,9 @@
 
 package com.sonara.music.ui.player
 
+import com.sonara.music.ui.theme.LocalNabeatStyle
+import com.sonara.music.ui.theme.clay
+import com.sonara.music.ui.theme.rememberNabeatStyle
 import androidx.activity.compose.BackHandler
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -163,7 +166,6 @@ import com.sonara.music.LocalListenTogetherManager
 import com.sonara.music.LocalPlayerConnection
 import com.sonara.music.R
 import com.sonara.music.constants.CropAlbumArtKey
-import com.sonara.music.constants.ClayThemeKey
 import com.sonara.music.constants.DarkModeKey
 import com.sonara.music.constants.HidePlayerThumbnailKey
 import com.sonara.music.constants.HideStatusBarOnFullscreenKey
@@ -314,11 +316,11 @@ fun BottomSheetPlayer(
     )
 
     val isSystemInDarkTheme = isSystemInDarkTheme()
-    val clayTheme by rememberPreference(ClayThemeKey, defaultValue = true)
+    val nabeatStyle = rememberNabeatStyle()
     val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
     val useDarkTheme =
-        remember(darkTheme, isSystemInDarkTheme, clayTheme) {
-            !clayTheme && (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
+        remember(darkTheme, isSystemInDarkTheme, nabeatStyle) {
+            nabeatStyle?.isDark ?: (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
         }
 
     val shouldUseDarkButtonColors =
@@ -382,9 +384,10 @@ fun BottomSheetPlayer(
             else -> MaterialTheme.colorScheme.onSurface
         }
     val useBlackBackground =
-        remember(isSystemInDarkTheme, darkTheme, pureBlack, clayTheme) {
+        remember(isSystemInDarkTheme, darkTheme, pureBlack, nabeatStyle) {
+            // Pure black only applies to the Material dark look, never to a NABEAT theme.
             val useDarkTheme =
-                !clayTheme && (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
+                nabeatStyle == null && (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
             useDarkTheme && pureBlack
         }
 
@@ -574,7 +577,10 @@ fun BottomSheetPlayer(
             else -> {
                 when (playerButtonsStyle) {
                     PlayerButtonsStyle.DEFAULT -> {
-                        if (useDarkTheme) {
+                        if (nabeatStyle?.depth == true) {
+                            // NABEAT themes: accent buttons in theme colours.
+                            Pair(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
+                        } else if (useDarkTheme) {
                             Pair(Color.White, Color.Black)
                         } else {
                             Pair(Color.Black, Color.White)
@@ -1191,6 +1197,7 @@ fun BottomSheetPlayer(
                                 }
                             },
                             enabled = !isListenTogetherGuest,
+                            modifier = Modifier.nabeatToggleWell(shuffleModeEnabled),
                             size = if (compactMode) 36.dp else 42.dp,
                             shape = CircleShape,
                             containerColor = Color.Transparent, // NABEAT 1.2.0: plain icon like Resona
@@ -1277,6 +1284,7 @@ fun BottomSheetPlayer(
                                 }
                             },
                             enabled = !isListenTogetherGuest,
+                            modifier = Modifier.nabeatToggleWell(repeatMode != Player.REPEAT_MODE_OFF),
                             size = if (compactMode) 36.dp else 42.dp,
                             shape = CircleShape,
                             containerColor = Color.Transparent, // NABEAT 1.2.0: plain icon like Resona
@@ -2048,7 +2056,11 @@ private fun PlayerPlaybackProgress(
                     } else {
                         Color.White.copy(alpha = 0.22f)
                     }
-                val activeColor = textButtonColor
+                val nabeatLook = LocalNabeatStyle.current
+                // NABEAT 1.3.0: in the 3D themes the track is a debossed groove and the fill uses
+                // the accent (with a neon halo in Neon Elegan); album-colour backgrounds keep the old look.
+                val clayTrack = nabeatLook.depth && playerBackground == PlayerBackgroundStyle.DEFAULT
+                val activeColor = if (clayTrack) MaterialTheme.colorScheme.primary else textButtonColor
 
                 Slider(
                     state = sliderState,
@@ -2100,11 +2112,34 @@ private fun PlayerPlaybackProgress(
                             Canvas(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(trackHeight),
+                                    .height(if (clayTrack) trackHeight + 2.dp else trackHeight)
+                                    .then(
+                                        if (clayTrack) {
+                                            Modifier.clay(
+                                                RoundedCornerShape(50),
+                                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                                elevation = 0.dp,
+                                                pressed = true,
+                                            )
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
                             ) {
                                 val h = size.height
                                 val radius = CornerRadius(h / 2f, h / 2f)
-                                drawRoundRect(
+                                if (clayTrack && nabeatLook.hasGlow) {
+                                    val glowW = (size.width * frac).coerceAtLeast(if (frac > 0f) h else 0f)
+                                    if (glowW > 0f) {
+                                        drawRoundRect(
+                                            color = nabeatLook.glow.copy(alpha = 0.35f),
+                                            topLeft = Offset(0f, -h * 0.6f),
+                                            size = Size(glowW, h * 2.2f),
+                                            cornerRadius = CornerRadius(h * 1.1f, h * 1.1f),
+                                        )
+                                    }
+                                }
+                                if (!clayTrack) drawRoundRect(
                                     color = inactiveColor,
                                     topLeft = Offset.Zero,
                                     size = size,
@@ -2335,5 +2370,19 @@ private fun PlayerPlaybackProgress(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+/**
+ * NABEAT 1.3.0: shuffle/repeat stay plain icons (Resona-simple); when ON, the clay themes show
+ * them sitting in a small debossed well. Neon Elegan and Material keep plain icons.
+ */
+@Composable
+private fun Modifier.nabeatToggleWell(active: Boolean): Modifier {
+    val look = LocalNabeatStyle.current
+    return if (look.depth && !look.neu && active) {
+        this.clay(CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, elevation = 0.dp, pressed = true)
+    } else {
+        this
     }
 }

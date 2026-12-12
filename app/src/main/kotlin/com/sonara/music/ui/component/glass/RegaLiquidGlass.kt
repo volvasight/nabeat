@@ -5,6 +5,9 @@
 
 package com.sonara.music.ui.component.glass
 
+import com.sonara.music.ui.theme.LocalNabeatStyle
+import com.sonara.music.ui.theme.clay
+
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,9 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.sonara.music.constants.LiquidGlassPreset
 import com.kyant.backdrop.drawBackdrop
@@ -202,6 +207,37 @@ fun RegaLiquidGlass(
     }
 
     val hairline = borderColor ?: colors.border
+
+    // NABEAT 1.3.0: in the clay / neon themes every glass surface (menus, dialogs, sheets, chips,
+    // settings groups, bars) becomes an opaque raised clay surface in theme colours, so the look
+    // is the same on every screen instead of see-through glass over whatever is behind it.
+    val nabeatLook = LocalNabeatStyle.current
+    if (nabeatLook.depth) {
+        val clayFill = when {
+            style.tint != null && style.tint.alpha <= 0.01f -> Color.Transparent
+            // Opaque tints are intentional colours; translucent glass washes are laid over the
+            // theme's own surface so the result is opaque and stays in the palette.
+            style.tint != null && style.tint.alpha >= 0.99f -> style.tint
+            style.tint != null -> style.tint.compositeOver(colors.surfaceContainerHigh)
+            style.material == RegaGlassMaterial.Thick -> colors.surfaceElevated
+            else -> colors.surfaceContainerHigh
+        }
+        val clayShape = resolveLiquidGlassShape(shape, liquidGlassEnabled = true)
+        Box(
+            modifier = modifier
+                .then(
+                    if (clayFill.alpha > 0.01f) {
+                        Modifier.clay(clayShape, color = clayFill, elevation = style.elevation.coerceIn(2.dp, 8.dp))
+                    } else {
+                        Modifier
+                    },
+                )
+                .clip(clayShape),
+            contentAlignment = contentAlignment,
+            content = content,
+        )
+        return
+    }
 
     if (!liquidGlassEnabled) {
         val topSurface = lerp(baseSurface, Color.White, 0.035f)

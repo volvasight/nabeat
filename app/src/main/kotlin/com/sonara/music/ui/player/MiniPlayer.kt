@@ -7,6 +7,9 @@
 
 package com.sonara.music.ui.player
 
+import com.sonara.music.ui.theme.LocalNabeatStyle
+import com.sonara.music.ui.theme.clay
+import com.sonara.music.ui.theme.rememberNabeatStyle
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -89,7 +92,6 @@ import com.sonara.music.LocalListenTogetherManager
 import com.sonara.music.LocalPlayerConnection
 import com.sonara.music.R
 import com.sonara.music.constants.CropAlbumArtKey
-import com.sonara.music.constants.ClayThemeKey
 import com.sonara.music.constants.DarkModeKey
 import com.sonara.music.constants.MiniPlayerHeight
 import com.sonara.music.constants.PureBlackMiniPlayerKey
@@ -201,11 +203,11 @@ private fun NewMiniPlayer(
     val context = LocalContext.current
     var gradientColors by remember { mutableStateOf<List<Color>>(emptyList()) }
     val isSystemInDarkTheme = isSystemInDarkTheme()
-    val clayTheme by rememberPreference(ClayThemeKey, defaultValue = true)
+    val nabeatStyle = rememberNabeatStyle()
     val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
     val useDarkTheme =
-        remember(darkTheme, isSystemInDarkTheme, clayTheme) {
-            !clayTheme && (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
+        remember(darkTheme, isSystemInDarkTheme, nabeatStyle) {
+            nabeatStyle?.isDark ?: (if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON)
         }
 
     // Player states - only collect what's needed at this level
@@ -301,7 +303,7 @@ private fun NewMiniPlayer(
 
     val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     val backgroundColor = when (miniPlayerBackground) {
-        MiniPlayerBackgroundStyle.DEFAULT    -> if (pureBlack && isSystemInDarkTheme() && !liquidGlassEnabled) Color.Black else LocalRegaColors.current.glassTint
+        MiniPlayerBackgroundStyle.DEFAULT    -> if (pureBlack && isSystemInDarkTheme() && !liquidGlassEnabled && !LocalNabeatStyle.current.depth) Color.Black else LocalRegaColors.current.glassTint
         MiniPlayerBackgroundStyle.TRANSPARENT -> Color.Black.copy(alpha = 0.25f)
         MiniPlayerBackgroundStyle.BLUR       -> MaterialTheme.colorScheme.surfaceContainer
         MiniPlayerBackgroundStyle.GRADIENT   -> MaterialTheme.colorScheme.surfaceContainer
@@ -388,12 +390,15 @@ private fun NewMiniPlayer(
         // NABEAT 1.2.0: Resona-style mini player. A flat rounded rectangle above the bottom bar:
         // artwork, title/artist, play/pause and next, with a thin progress line along the bottom.
         val interactionSource = remember { MutableInteractionSource() }
-        val miniPlayerShape = RoundedCornerShape(14.dp)
+        val nabeatLook = LocalNabeatStyle.current
+        val miniPlayerShape = RoundedCornerShape(14.dp * nabeatLook.cornerScale)
         val flatBackground = when (miniPlayerBackground) {
             MiniPlayerBackgroundStyle.DEFAULT ->
-                if (pureBlack && isSystemInDarkTheme()) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
+                if (pureBlack && isSystemInDarkTheme() && !nabeatLook.depth) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
             else -> backgroundColor
         }
+        // NABEAT 1.3.0: raised clay/neu card in the 3D themes (default background only).
+        val clayMini = nabeatLook.depth && miniPlayerBackground == MiniPlayerBackgroundStyle.DEFAULT
         Box(
             modifier =
                 Modifier
@@ -401,8 +406,9 @@ private fun NewMiniPlayer(
                     .then(if (isTabletLandscape) Modifier.width(520.dp).align(Alignment.Center) else Modifier.fillMaxWidth())
                     .height(64.dp)
                     .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
+                    .then(if (clayMini) Modifier.clay(miniPlayerShape, color = flatBackground, elevation = 6.dp) else Modifier)
                     .clip(miniPlayerShape)
-                    .background(flatBackground)
+                    .background(if (clayMini) Color.Transparent else flatBackground)
                     .clickable(
                         interactionSource = interactionSource,
                         indication = LocalIndication.current,
@@ -773,7 +779,7 @@ private fun LegacyMiniPlayer(
         borderColor = LocalRegaColors.current.glassBorder,
         style = RegaGlassStyle.preset(
             material = if (liquidGlassEnabled) RegaGlassMaterial.Clear else RegaGlassMaterial.Regular,
-            tint = if (pureBlack && isSystemInDarkTheme() && !liquidGlassEnabled) Color.Black.copy(alpha = 0.85f) else LocalRegaColors.current.glassTint,
+            tint = if (pureBlack && isSystemInDarkTheme() && !liquidGlassEnabled && !LocalNabeatStyle.current.depth) Color.Black.copy(alpha = 0.85f) else LocalRegaColors.current.glassTint,
             borderRadius = 20.dp,
             elevation = 10.dp,
         ),

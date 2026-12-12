@@ -1,3 +1,21 @@
+---v1.3.0
+# NABEAT 1.3.0
+
+Four new 3D themes: Clay Terang, Clay Gelap, Clay Pastel Imut and Neon Elegan
+
+## Highlights
+- New theme picker in Settings › Appearance › Theme: a small now-playing preview card for each theme; the Material "Follow system / Light / Dark" options are still there (picking one of them switches back to the Material look)
+- Clay Terang (new default): soft 3D claymorphism in lavender, periwinkle and peach with dark plum text, no bright white surfaces
+- Clay Gelap: the same puffy clay look on a deep plum/indigo base with a soft pastel accent
+- Clay Pastel Imut: colourful pastel pink, lilac, mint, baby blue and butter yellow, rounder corners, a pink→lilac play button, and nav pills and chips that change colour per item
+- Neon Elegan: dark graphite neumorphism with a neon accent you can pick (Blue, Orange or Red) and a subtle glow on the play button, active tab and progress bar
+- Real 3D surfaces: raised cards with a soft light edge top-left and a soft shadow bottom-right, plus a pressed/inset look, on the bottom bar and selected tab, mini player, play button, progress bar groove, home chips and cards, settings groups, the account menu and the active lyrics line (shadows need Android 9 or newer; older phones show the same colours flat)
+- The player background follows the theme by default; album colours are still available under Player background (Gradient / Blur)
+- Every text colour was checked for at least 4.5:1 contrast on every surface
+- Users who had the old Clay theme on are moved to Clay Terang automatically
+- The theme now covers the whole app the same way: Home, Search, Library, Artist/Album/Playlist, Mood & genres, Settings (all pages), Equalizer, Player, mini player, lyrics, queue, menus, dialogs, sheets and the intro/welcome screens (Settings and the Equalizer used to stay dark, Mood & genres tiles were black, the player had its own white/black base)
+- In the clay / neon themes the see-through liquid glass is replaced by solid theme-coloured 3D surfaces, and AMOLED pure black only applies to the Material dark look
+
 ---v1.2.0
 # NABEAT 1.2.0
 

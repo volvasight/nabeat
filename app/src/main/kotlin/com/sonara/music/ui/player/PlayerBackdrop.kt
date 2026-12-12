@@ -7,6 +7,8 @@
 
 package com.sonara.music.ui.player
 
+import androidx.compose.material3.MaterialTheme
+import com.sonara.music.ui.theme.LocalNabeatStyle
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -207,7 +209,14 @@ internal fun PlayerDynamicBackdrop(
         }
     }
 
+    // NABEAT 1.3.0: with a clay / neon theme the default player background is the theme
+    // background (same as every other screen) instead of a fixed near-white / near-black base
+    // tinted by the album art. Blur / Gradient stay available as explicit opt-ins.
+    val nabeatLook = LocalNabeatStyle.current
+    val themedDefault = nabeatLook.depth && playerBackground == PlayerBackgroundStyle.DEFAULT
+    val themeBackground = MaterialTheme.colorScheme.background
     val baseBackgroundColor = when {
+        themedDefault -> themeBackground
         playerBackground == PlayerBackgroundStyle.BLUR ||
             playerBackground == PlayerBackgroundStyle.GRADIENT -> Color(0xFF08090A)
         pureBlack && useDarkTheme -> Color.Black
@@ -313,12 +322,14 @@ internal fun PlayerDynamicBackdrop(
             }
 
             else -> {
-                AmbientRadialBackdrop(
-                    gradientColors = gradientColors,
-                    baseColor = baseBackgroundColor,
-                    useDarkTheme = useDarkTheme,
-                    backgroundAlpha = backgroundAlpha,
-                )
+                if (!themedDefault) {
+                    AmbientRadialBackdrop(
+                        gradientColors = gradientColors,
+                        baseColor = baseBackgroundColor,
+                        useDarkTheme = useDarkTheme,
+                        backgroundAlpha = backgroundAlpha,
+                    )
+                }
             }
         }
     }
