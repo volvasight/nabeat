@@ -517,7 +517,7 @@ val OpenRouterModelKey = stringPreferencesKey("openRouterModel")
 
 const val OpenRouterDefaultBaseUrl = "https://openrouter.ai/api/v1/chat/completions"
 // NABEAT 1.2.0: free OpenRouter instruct model (checked on openrouter.ai/api/v1/models, 2026-12-12).
-const val OpenRouterDefaultModel = "google/gemma-4-31b-it:free"
+const val OpenRouterDefaultModel = "meta/muse-ember-1.1:free"
 
 /** NABEAT 1.2.0: KIE.ai key, kept separately so OpenRouter and KIE.ai keys can both be saved. */
 val KieApiKey = stringPreferencesKey("kieApiKey")

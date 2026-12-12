@@ -1029,4 +1029,11 @@
     <string name="nabeat_neon_blue">Biru</string>
     <string name="nabeat_neon_orange">Oranye</string>
     <string name="nabeat_neon_red">Merah</string>
+    <string name="nabeat_tr_err_auth">Kunci API ditolak. Cek kuncinya sudah ditempel lengkap dan masih aktif.</string>
+    <string name="nabeat_tr_err_credits">Saldo/kredit akun ini habis. Isi ulang, atau pilih model yang berakhiran :free.</string>
+    <string name="nabeat_tr_err_busy">Model gratisnya lagi sibuk atau kena limit. Coba lagi sebentar atau pilih model lain.</string>
+    <string name="nabeat_tr_err_model">Model ini lagi nggak tersedia. Pilih model lain.</string>
+    <string name="nabeat_tr_err_provider">Penyedia model menolak permintaan, juga setelah dicoba ulang dengan model gratis lain. Pilih model lain.</string>
+    <string name="nabeat_tr_err_parse">Modelnya menjawab, tapi formatnya nggak bisa dibaca NABEAT. Pilih model lain.</string>
+    <string name="nabeat_tr_err_network">Nggak bisa nyambung ke server. Cek koneksi internet.</string>
 </resources>

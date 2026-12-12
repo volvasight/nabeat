@@ -1,3 +1,18 @@
+---v1.4.1
+# NABEAT 1.4.1
+
+Fixes for the theme screen and for translating lyrics with your own API key
+
+## Fixes
+- Settings › Theme & colours now scrolls all the way down: the theme grid and the neon colour chips are no longer hidden behind the mini player or the bottom bar
+- The grey/blue Material mockup at the top of the theme screen only shows for the Material look; NABEAT themes use their own preview cards
+- The account menu scrolls on short screens
+- Own-API translation: OpenRouter's "Provider returned error" is fixed. Gemma models get the instructions inside the user message (Google rejects a separate system prompt), the strict JSON schema that free providers refuse is no longer sent through OpenRouter, and a failed request is retried once in a plain compatibility form
+- If a free OpenRouter model is busy, rate-limited or refuses the request, NABEAT tries one more free model before falling back to Google
+- New default free model: Meta Muse Ember (meta/muse-ember-1.1:free); the model list now offers four free models plus custom
+- The Test button explains what went wrong (wrong key, no credits, model busy, provider refused, network) and shows the provider's own reason
+- KIE.ai errors sent inside a normal reply are now recognised too
+
 ---v1.4.0
 # NABEAT 1.4.0
 

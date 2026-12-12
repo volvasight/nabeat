@@ -1170,4 +1170,11 @@
     <string name="nabeat_neon_blue">Blue</string>
     <string name="nabeat_neon_orange">Orange</string>
     <string name="nabeat_neon_red">Red</string>
+    <string name="nabeat_tr_err_auth">The API key was rejected. Check that you pasted the whole key and that it is still active.</string>
+    <string name="nabeat_tr_err_credits">This account has no credits left. Top up, or pick a model ending in :free.</string>
+    <string name="nabeat_tr_err_busy">The free model is busy or rate-limited right now. Try again in a minute or pick another model.</string>
+    <string name="nabeat_tr_err_model">This model is not available right now. Pick another model.</string>
+    <string name="nabeat_tr_err_provider">The model provider refused the request, even after a retry with another free model. Pick another model.</string>
+    <string name="nabeat_tr_err_parse">The model answered, but not in a format NABEAT can read. Pick another model.</string>
+    <string name="nabeat_tr_err_network">Could not reach the server. Check your internet connection.</string>
 </resources>

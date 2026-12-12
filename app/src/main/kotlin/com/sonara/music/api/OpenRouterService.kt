@@ -52,68 +52,214 @@ object OpenRouterService {
     ): Result<List<String>> =
         withContext(Dispatchers.IO) {
             if (text.isBlank()) return@withContext Result.failure(Exception("Input text is empty"))
+            val url = baseUrl.ifBlank { OpenRouterDefaultBaseUrl }
 
-            repeat(maxRetries) { attempt ->
-                try {
-                    val body =
-                        buildTranslationRequest(
-                            text = text,
-                            targetLanguage = targetLanguage,
-                            model = model,
-                            mode = mode,
-                            customSystemPrompt = customSystemPrompt,
-                            baseUrl = baseUrl.ifBlank { OpenRouterDefaultBaseUrl },
-                        )
-                    val request =
-                        Request
-                            .Builder()
-                            .url(baseUrl.ifBlank { OpenRouterDefaultBaseUrl })
-                            .apply {
-                                if (apiKey.isNotBlank()) addHeader("Authorization", "Bearer ${apiKey.trim()}")
-                            }.addHeader("Content-Type", "application/json")
-                            .apply {
-                                // OpenRouter attribution headers only; KIE.ai and others get a plain request.
-                                if (baseUrl.ifBlank { OpenRouterDefaultBaseUrl }.contains("openrouter.ai")) {
-                                    addHeader("HTTP-Referer", "https://github.com/volvasight/nabeat")
-                                    addHeader("X-Title", "NABEAT")
-                                }
-                            }
-                            .post(body.toString().toRequestBody(jsonMediaType))
-                            .build()
-
-                    client.newCall(request).execute().use { response ->
-                        val responseBody = response.body.string()
-                        if (!response.isSuccessful) {
-                            val error = apiErrorMessage(responseBody, response.code, response.message)
-                            if (response.code >= 500) throw Exception(error)
-                            return@withContext Result.failure(Exception("Translation failed: $error"))
+            // NABEAT 1.4.1: free OpenRouter models fail often ("Provider returned error", 429).
+            // Try the chosen model, then one more free preset, before the caller falls back to Google.
+            val models = translationModelChain(url, model)
+            var lastError: Throwable = Exception("Max retries exceeded")
+            for (candidate in models) {
+                // First the normal request; if the provider rejects it (400/422/provider error), retry
+                // once in compatibility mode: system prompt merged into the user turn, no extra params.
+                var compat = false
+                var attempt = 0
+                val attempts = maxRetries.coerceAtLeast(1) + 1
+                while (attempt < attempts) {
+                    attempt++
+                    val outcome =
+                        try {
+                            requestOnce(text, targetLanguage, apiKey, url, candidate, mode, customSystemPrompt, compat)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            Result.failure(TranslationApiException(TranslationApiException.Kind.NETWORK, error.message.orEmpty(), candidate))
                         }
-
-                        val content =
-                            translationJson
-                                .parseToJsonElement(responseBody.orEmpty())
-                                .jsonObject["choices"]
-                                ?.jsonArray
-                                ?.getOrNull(0)
-                                ?.jsonObject
-                                ?.get("message")
-                                ?.jsonObject
-                                ?.get("content")
-                                ?.jsonPrimitive
-                                ?.contentOrNull
-                                .orEmpty()
-                        return@withContext parseTranslationContent(content, text.lines().size)
+                    if (outcome.isSuccess) return@withContext outcome
+                    val error = outcome.exceptionOrNull() ?: Exception("Translation failed")
+                    lastError = error
+                    val kind = (error as? TranslationApiException)?.kind
+                    when (kind) {
+                        // The key or the balance is wrong: another model or retry will not help.
+                        TranslationApiException.Kind.AUTH, TranslationApiException.Kind.CREDITS ->
+                            return@withContext Result.failure(error)
+                        TranslationApiException.Kind.PROVIDER, TranslationApiException.Kind.BAD_REQUEST, TranslationApiException.Kind.PARSE ->
+                            if (!compat) compat = true else break
+                        TranslationApiException.Kind.RATE_LIMIT, TranslationApiException.Kind.MODEL_NOT_FOUND -> break
+                        else -> if (attempt < attempts) delay(800L * attempt)
                     }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    if (attempt == maxRetries - 1) return@withContext Result.failure(error)
-                    delay(1000L * (attempt + 1))
                 }
             }
-
-            Result.failure(Exception("Max retries exceeded"))
+            Result.failure(lastError)
         }
+
+    private fun requestOnce(
+        text: String,
+        targetLanguage: String,
+        apiKey: String,
+        url: String,
+        model: String,
+        mode: String,
+        customSystemPrompt: String,
+        compat: Boolean,
+    ): Result<List<String>> {
+        val body =
+            buildTranslationRequest(
+                text = text,
+                targetLanguage = targetLanguage,
+                model = model,
+                mode = mode,
+                customSystemPrompt = customSystemPrompt,
+                baseUrl = url,
+                compat = compat,
+            )
+        val request =
+            Request
+                .Builder()
+                .url(url)
+                .apply {
+                    if (apiKey.isNotBlank()) addHeader("Authorization", "Bearer ${apiKey.trim()}")
+                }.addHeader("Content-Type", "application/json")
+                .apply {
+                    // OpenRouter attribution headers only; KIE.ai and others get a plain request.
+                    if (url.contains("openrouter.ai")) {
+                        addHeader("HTTP-Referer", "https://github.com/volvasight/nabeat")
+                        addHeader("X-Title", "NABEAT")
+                    }
+                }
+                .post(body.toString().toRequestBody(jsonMediaType))
+                .build()
+
+        client.newCall(request).execute().use { response ->
+            val responseBody = response.body.string()
+            // OpenRouter can also answer 200 with an {"error": …} body when the upstream provider fails.
+            val bodyError = if (response.isSuccessful) embeddedError(responseBody) else null
+            if (!response.isSuccessful || bodyError != null) {
+                return Result.failure(classifyApiError(responseBody, response.code, response.message, model))
+            }
+            val content = extractMessageContent(responseBody)
+            // KIE.ai style gateways answer HTTP 200 with {"code": 401, "msg": "..."} on errors.
+            kieStyleError(responseBody)?.let { (kieCode, kieMsg) ->
+                if (content.isBlank()) {
+                    return Result.failure(classifyApiError("""{"error":{"message":${kotlinx.serialization.json.JsonPrimitive(kieMsg)}}}""", kieCode, kieMsg, model))
+                }
+            }
+            if (content.isBlank()) {
+                return Result.failure(TranslationApiException(TranslationApiException.Kind.PARSE, "empty reply", model))
+            }
+            return parseTranslationContent(content, text.lines().size).recoverCatching { error ->
+                throw TranslationApiException(TranslationApiException.Kind.PARSE, error.message.orEmpty(), model)
+            }
+        }
+    }
+}
+
+/** Free OpenRouter presets tried in order when a free model fails (checked 2026-12-12). */
+internal val OpenRouterFreeFallbackModels: List<String>
+    get() = com.sonara.music.lyrics.TranslationDefaults.OPENROUTER_FREE_MODELS
+
+/** The chosen model plus, for free OpenRouter models only, one more free preset. */
+internal fun translationModelChain(url: String, model: String): List<String> {
+    if (!url.contains("openrouter.ai") || !model.endsWith(":free")) return listOf(model)
+    val next = OpenRouterFreeFallbackModels.firstOrNull { it != model } ?: return listOf(model)
+    return listOf(model, next)
+}
+
+/** Readable translation error; [kind] lets the UI show a translated hint. */
+class TranslationApiException(
+    val kind: Kind,
+    val detail: String,
+    val model: String = "",
+    val provider: String = "",
+) : Exception(buildString {
+    append(
+        when (kind) {
+            Kind.AUTH -> "API key rejected"
+            Kind.CREDITS -> "No credits left on this account"
+            Kind.RATE_LIMIT -> "Model is busy or rate-limited"
+            Kind.MODEL_NOT_FOUND -> "Model not available"
+            Kind.PROVIDER -> "The model provider returned an error"
+            Kind.BAD_REQUEST -> "Request rejected"
+            Kind.PARSE -> "Could not read the model reply"
+            Kind.NETWORK -> "Network error"
+            Kind.OTHER -> "Translation failed"
+        },
+    )
+    if (model.isNotBlank()) append(" ($model)")
+    if (detail.isNotBlank()) append(": ").append(detail.take(240))
+}) {
+    enum class Kind { AUTH, CREDITS, RATE_LIMIT, MODEL_NOT_FOUND, PROVIDER, BAD_REQUEST, PARSE, NETWORK, OTHER }
+}
+
+private fun extractMessageContent(responseBody: String?): String =
+    runCatching {
+        translationJson
+            .parseToJsonElement(responseBody.orEmpty())
+            .jsonObject["choices"]
+            ?.jsonArray
+            ?.getOrNull(0)
+            ?.jsonObject
+            ?.get("message")
+            ?.jsonObject
+            ?.get("content")
+            ?.jsonPrimitive
+            ?.contentOrNull
+    }.getOrNull().orEmpty()
+
+private fun kieStyleError(body: String?): Pair<Int, String>? =
+    runCatching {
+        val obj = translationJson.parseToJsonElement(body.orEmpty()).jsonObject
+        if (obj.containsKey("choices")) return@runCatching null
+        val code = obj["code"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: return@runCatching null
+        if (code == 200 || code == 0) return@runCatching null
+        code to (obj["msg"] ?: obj["message"])?.jsonPrimitive?.contentOrNull.orEmpty()
+    }.getOrNull()
+
+private fun embeddedError(body: String?): JsonObject? =
+    runCatching { translationJson.parseToJsonElement(body.orEmpty()).jsonObject["error"] as? JsonObject }.getOrNull()
+
+/**
+ * Turns an OpenRouter / OpenAI-style error body into a [TranslationApiException].
+ * OpenRouter's generic "Provider returned error" hides the real reason in error.metadata.raw.
+ */
+internal fun classifyApiError(
+    body: String?,
+    code: Int,
+    message: String,
+    model: String = "",
+): TranslationApiException {
+    val error = embeddedError(body)
+    val errorCode = runCatching { error?.get("code")?.jsonPrimitive?.contentOrNull?.toIntOrNull() }.getOrNull()
+    val effective = if (code in 200..299) errorCode ?: 502 else code
+    val metadata = error?.get("metadata") as? JsonObject
+    val provider = runCatching { metadata?.get("provider_name")?.jsonPrimitive?.contentOrNull }.getOrNull().orEmpty()
+    val raw = runCatching {
+        val r = metadata?.get("raw") ?: return@runCatching null
+        val rawText = (r as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull ?: r.toString()
+        // raw is often the upstream JSON; pull its message out when possible.
+        runCatching {
+            val inner = translationJson.parseToJsonElement(rawText)
+            val innerErr = (inner as? JsonObject)?.get("error")
+            ((innerErr as? JsonObject)?.get("message") ?: (innerErr as? kotlinx.serialization.json.JsonPrimitive))
+                ?.jsonPrimitive?.contentOrNull
+        }.getOrNull() ?: rawText
+    }.getOrNull()
+    val baseMessage = apiErrorMessage(body, effective, message)
+    val detail = listOfNotNull(
+        provider.takeIf(String::isNotBlank),
+        raw?.takeIf(String::isNotBlank) ?: baseMessage,
+    ).joinToString(": ")
+    val lower = (baseMessage + " " + raw.orEmpty()).lowercase()
+    val kind = when {
+        effective == 401 || effective == 403 && !lower.contains("rate") -> TranslationApiException.Kind.AUTH
+        effective == 402 || lower.contains("insufficient credits") || lower.contains("insufficient balance") -> TranslationApiException.Kind.CREDITS
+        effective == 429 || lower.contains("rate limit") || lower.contains("rate-limit") || lower.contains("quota") -> TranslationApiException.Kind.RATE_LIMIT
+        effective == 404 || lower.contains("no endpoints found") || lower.contains("not a valid model") -> TranslationApiException.Kind.MODEL_NOT_FOUND
+        lower.contains("provider returned error") || effective == 502 || effective == 503 -> TranslationApiException.Kind.PROVIDER
+        effective == 400 || effective == 422 -> TranslationApiException.Kind.BAD_REQUEST
+        effective >= 500 -> TranslationApiException.Kind.PROVIDER
+        else -> TranslationApiException.Kind.OTHER
+    }
+    return TranslationApiException(kind, detail, model, provider)
 }
 
 internal fun buildTranslationRequest(
@@ -124,6 +270,7 @@ internal fun buildTranslationRequest(
     customSystemPrompt: String,
     baseUrl: String = OpenRouterDefaultBaseUrl,
     stream: Boolean = false,
+    compat: Boolean = false,
 ): JsonObject {
     val lineCount = text.lines().size
     val systemPrompt =
@@ -212,35 +359,53 @@ Output MUST be a JSON object {"lines": [...]} with EXACTLY $lineCount strings, o
             }
         }
 
+    // NABEAT 1.4.1: Gemma on Google AI Studio rejects the system role ("Developer instruction is
+    // not enabled"), which OpenRouter reports only as "Provider returned error". Merge the
+    // instructions into the user turn for Gemma and for the compatibility retry.
+    val mergeSystem = compat || model.contains("gemma", ignoreCase = true)
+    val isKie = baseUrl.contains("api.kie.ai")
+    val isOpenRouter = baseUrl.contains("openrouter.ai")
+    val isOpenAi = baseUrl.contains("api.openai.com")
     return buildJsonObject {
         put(
             "messages",
             buildJsonArray {
-                add(
-                    buildJsonObject {
-                        put("role", "system")
-                        put("content", systemPrompt)
-                    },
-                )
-                add(
-                    buildJsonObject {
-                        put("role", "user")
-                        put("content", userPrompt)
-                    },
-                )
+                if (mergeSystem) {
+                    add(
+                        buildJsonObject {
+                            put("role", "user")
+                            put("content", systemPrompt + "\n\n" + userPrompt)
+                        },
+                    )
+                } else {
+                    add(
+                        buildJsonObject {
+                            put("role", "system")
+                            put("content", systemPrompt)
+                        },
+                    )
+                    add(
+                        buildJsonObject {
+                            put("role", "user")
+                            put("content", userPrompt)
+                        },
+                    )
+                }
             },
         )
         if (model.isNotBlank()) put("model", model)
         // KIE.ai (https://api.kie.ai/{model}/v1/chat/completions) routes by URL and may front GPT-5 or
         // Gemini, so send a plain OpenAI chat-completions body: no sampling caps, no response_format.
-        val isKie = baseUrl.contains("api.kie.ai")
         // OpenAI's GPT-5 models reject max_tokens and non-default temperatures, and reasoning tokens
         // count against any output cap, so let them use their defaults.
-        if (!baseUrl.contains("api.openai.com") && !isKie) {
+        if (!compat && !isOpenAi && !isKie) {
             put("temperature", 0.5)
-            put("max_tokens", lineCount * 120)
+            put("max_tokens", maxOf(1024, lineCount * 160))
         }
-        if (!isKie) put(
+        // Strict json_schema is only sent to direct providers. Through OpenRouter, free upstreams
+        // (Google AI Studio etc.) reject parts of the schema (additionalProperties/strict) with a bare
+        // "Provider returned error"; the prompt asks for JSON and parseTranslationContent is lenient.
+        if (!compat && !isKie && !isOpenRouter) put(
             "response_format",
             buildJsonObject {
                 put("type", "json_schema")

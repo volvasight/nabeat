@@ -28,6 +28,7 @@ import com.sonara.music.R
 import com.sonara.music.api.DeepLService
 import com.sonara.music.api.GoogleTranslateService
 import com.sonara.music.api.OpenRouterService
+import com.sonara.music.api.TranslationApiException
 import com.sonara.music.constants.AiProviderKey
 import com.sonara.music.constants.DeeplApiKey
 import com.sonara.music.constants.KieApiKey
@@ -57,9 +58,7 @@ private val OwnApiProviders = listOf(
     PROVIDER_CUSTOM,
 )
 
-private val OpenRouterSuggestedModels = listOf(
-    TranslationDefaults.OPENROUTER_FREE_MODEL,
-    "meta/muse-ember-1.1:free",
+private val OpenRouterSuggestedModels = TranslationDefaults.OPENROUTER_FREE_MODELS + listOf(
     "~google/gemini-flash-latest",
     "~openai/gpt-mini-latest",
 )
@@ -111,6 +110,13 @@ fun NabeatOwnApiTranslationGroup() {
     val uriHandler = LocalUriHandler.current
     val googleName = stringResource(R.string.nabeat_own_api_google_free)
     val noKeyText = stringResource(R.string.nabeat_own_api_no_key)
+    val errAuth = stringResource(R.string.nabeat_tr_err_auth)
+    val errCredits = stringResource(R.string.nabeat_tr_err_credits)
+    val errBusy = stringResource(R.string.nabeat_tr_err_busy)
+    val errModel = stringResource(R.string.nabeat_tr_err_model)
+    val errProvider = stringResource(R.string.nabeat_tr_err_provider)
+    val errParse = stringResource(R.string.nabeat_tr_err_parse)
+    val errNetwork = stringResource(R.string.nabeat_tr_err_network)
 
     if (showProviderDialog) {
         EnumDialog(
@@ -261,7 +267,21 @@ fun NabeatOwnApiTranslationGroup() {
                 }
                 testResult = result.fold(
                     onSuccess = { lines -> true to (lines.firstOrNull { it.isNotBlank() } ?: "—") },
-                    onFailure = { error -> false to (error.message ?: error.javaClass.simpleName) },
+                    onFailure = { error ->
+                        // NABEAT 1.4.1: a readable hint first, the provider's raw reason below it.
+                        val hint = when ((error as? TranslationApiException)?.kind) {
+                            TranslationApiException.Kind.AUTH -> errAuth
+                            TranslationApiException.Kind.CREDITS -> errCredits
+                            TranslationApiException.Kind.RATE_LIMIT -> errBusy
+                            TranslationApiException.Kind.MODEL_NOT_FOUND -> errModel
+                            TranslationApiException.Kind.PROVIDER, TranslationApiException.Kind.BAD_REQUEST -> errProvider
+                            TranslationApiException.Kind.PARSE -> errParse
+                            TranslationApiException.Kind.NETWORK -> errNetwork
+                            else -> null
+                        }
+                        val raw = error.message ?: error.javaClass.simpleName
+                        false to (if (hint != null) "$hint\n\n$raw" else raw)
+                    },
                 )
                 testing = false
             }

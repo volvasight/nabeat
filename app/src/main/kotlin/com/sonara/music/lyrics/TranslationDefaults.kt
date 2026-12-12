@@ -32,9 +32,19 @@ object TranslationDefaults {
     /**
      * Free OpenRouter instruct model used when the user has a key but never picked a model.
      * Checked against https://openrouter.ai/api/v1/models on 2026-12-12 (":free" suffix).
+     * NABEAT 1.4.1: Meta Muse Ember (two upstream providers, accepts a system prompt, strong
+     * multilingual) replaces Gemma, whose Google AI Studio endpoint rejected our request.
      * The user's own model choice in AI settings always wins.
      */
-    const val OPENROUTER_FREE_MODEL = "google/gemma-4-31b-it:free"
+    const val OPENROUTER_FREE_MODEL = "meta/muse-ember-1.1:free"
+
+    /** Free presets shown in the model picker; also the auto-retry order in OpenRouterService. */
+    val OPENROUTER_FREE_MODELS = listOf(
+        OPENROUTER_FREE_MODEL,
+        "google/gemma-4-31b-it:free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "google/gemma-4-26b-a4b-it:free",
+    )
 
     /** KIE.ai routes the model by URL path; the "model" field in the body is ignored. */
     const val KIE_DEFAULT_MODEL = "gemini-4-hydrogen-openai"
