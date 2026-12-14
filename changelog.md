@@ -1,3 +1,12 @@
+---v1.4.2
+# NABEAT 1.4.2
+
+Lyrics translation survives a free model ending
+
+## Fixes
+- If the chosen free OpenRouter model is busy, rate-limited, refuses, or its free route ends, NABEAT now tries every other free preset in order (Nemotron before the Gemmas) before falling back to Google — previously it tried only one fallback, and that was the Gemma endpoint that had already errored on some phones
+- The four free presets were re-checked against OpenRouter's model list on 14 December 2026
+
 ---v1.4.1
 # NABEAT 1.4.1
 

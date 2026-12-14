@@ -54,8 +54,9 @@ object OpenRouterService {
             if (text.isBlank()) return@withContext Result.failure(Exception("Input text is empty"))
             val url = baseUrl.ifBlank { OpenRouterDefaultBaseUrl }
 
-            // NABEAT 1.4.1: free OpenRouter models fail often ("Provider returned error", 429).
-            // Try the chosen model, then one more free preset, before the caller falls back to Google.
+            // NABEAT 1.4.2: free OpenRouter models fail often ("Provider returned error", 429),
+            // and a free route can end altogether (Ember's free period). Try the chosen model,
+            // then every other free preset in order, before the caller falls back to Google.
             val models = translationModelChain(url, model)
             var lastError: Throwable = Exception("Max retries exceeded")
             for (candidate in models) {
@@ -157,11 +158,10 @@ object OpenRouterService {
 internal val OpenRouterFreeFallbackModels: List<String>
     get() = com.sonara.music.lyrics.TranslationDefaults.OPENROUTER_FREE_MODELS
 
-/** The chosen model plus, for free OpenRouter models only, one more free preset. */
+/** The chosen model plus, for free OpenRouter models only, every other free preset in order. */
 internal fun translationModelChain(url: String, model: String): List<String> {
     if (!url.contains("openrouter.ai") || !model.endsWith(":free")) return listOf(model)
-    val next = OpenRouterFreeFallbackModels.firstOrNull { it != model } ?: return listOf(model)
-    return listOf(model, next)
+    return (listOf(model) + OpenRouterFreeFallbackModels.filter { it != model }).distinct()
 }
 
 /** Readable translation error; [kind] lets the UI show a translated hint. */

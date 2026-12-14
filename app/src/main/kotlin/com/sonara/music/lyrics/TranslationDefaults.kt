@@ -38,11 +38,16 @@ object TranslationDefaults {
      */
     const val OPENROUTER_FREE_MODEL = "meta/muse-ember-1.1:free"
 
-    /** Free presets shown in the model picker; also the auto-retry order in OpenRouterService. */
+    /**
+     * Free presets shown in the model picker; also the auto-retry order in OpenRouterService.
+     * NABEAT 1.4.2: Nemotron comes before the Gemmas — Gemma's Google AI Studio endpoint was the
+     * one that errored on Kyra's phone, so it should not be the only fallback when Ember ends.
+     * All four were still listed as free on openrouter.ai/api/v1/models on 2026-12-14.
+     */
     val OPENROUTER_FREE_MODELS = listOf(
         OPENROUTER_FREE_MODEL,
-        "google/gemma-4-31b-it:free",
         "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "google/gemma-4-31b-it:free",
         "google/gemma-4-26b-a4b-it:free",
     )
 

@@ -193,10 +193,27 @@ class OpenRouterServiceTest {
     }
 
     @Test
-    fun `free openrouter models get one free fallback`() {
+    fun `free openrouter models fall back through every free preset`() {
         val url = "https://openrouter.ai/api/v1/chat/completions"
-        assertEquals(listOf("google/gemma-4-31b-it:free", "meta/muse-ember-1.1:free"), translationModelChain(url, "google/gemma-4-31b-it:free"))
-        assertEquals(listOf("meta/muse-ember-1.1:free", "google/gemma-4-31b-it:free"), translationModelChain(url, "meta/muse-ember-1.1:free"))
+        // Ember first while it lasts, then Nemotron before the Gemmas (Gemma errored on-device).
+        assertEquals(
+            listOf(
+                "meta/muse-ember-1.1:free",
+                "nvidia/nemotron-3-ultra-550b-a55b:free",
+                "google/gemma-4-31b-it:free",
+                "google/gemma-4-26b-a4b-it:free",
+            ),
+            translationModelChain(url, "meta/muse-ember-1.1:free"),
+        )
+        assertEquals(
+            listOf(
+                "google/gemma-4-31b-it:free",
+                "meta/muse-ember-1.1:free",
+                "nvidia/nemotron-3-ultra-550b-a55b:free",
+                "google/gemma-4-26b-a4b-it:free",
+            ),
+            translationModelChain(url, "google/gemma-4-31b-it:free"),
+        )
         assertEquals(listOf("openai/gpt-5"), translationModelChain(url, "openai/gpt-5"))
         assertEquals(listOf("gpt-5-2"), translationModelChain("https://api.kie.ai/gpt-5-2/v1/chat/completions", "gpt-5-2"))
     }
